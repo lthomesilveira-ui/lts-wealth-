@@ -1,0 +1,7 @@
+{
+  "release": "v501",
+  "base_release": "v500",
+  "scope": "Keep the classification confirmation visible in the native purchase dialog.",
+  "financial_source_writes": false,
+  "published_base_immutable": true
+}
