@@ -1,5 +1,7 @@
 # Current execution sources
 
+V501 keeps the purchase classification confirmation visible on mobile and desktop.
+
 V500 displays the selected expense total as soon as the financial report arrives. Supplementary context loads independently.
 
 V499 opens the expense ledger from monthly balance totals and each month. The expense header identifies the date of the latest transaction, and the selected amount stays visible while the detail is loading.
