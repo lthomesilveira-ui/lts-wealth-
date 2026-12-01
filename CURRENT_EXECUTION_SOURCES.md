@@ -1,5 +1,7 @@
 # Current execution sources
 
+V503 offers documented person and category combinations in the shared classification picker.
+
 V502 removes a confirmed purchase from the open classification lists immediately after a successful save.
 
 V501 keeps the purchase classification confirmation visible on mobile and desktop.

@@ -1,0 +1,7 @@
+{
+  "release": "v503",
+  "base_release": "v502",
+  "scope": "Offer historical category and beneficiary combinations in purchase classification.",
+  "financial_source_writes": false,
+  "published_base_immutable": true
+}
