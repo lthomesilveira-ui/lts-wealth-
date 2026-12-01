@@ -1,5 +1,7 @@
 # Current execution sources
 
+V502 removes a confirmed purchase from the open classification lists immediately after a successful save.
+
 V501 keeps the purchase classification confirmation visible on mobile and desktop.
 
 V500 displays the selected expense total as soon as the financial report arrives. Supplementary context loads independently.

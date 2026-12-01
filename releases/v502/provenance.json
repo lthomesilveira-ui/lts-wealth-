@@ -1,0 +1,7 @@
+{
+  "release": "v502",
+  "base_release": "v501",
+  "scope": "Remove a confirmed purchase from both review lists while they refresh.",
+  "financial_source_writes": false,
+  "published_base_immutable": true
+}

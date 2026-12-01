@@ -52,7 +52,9 @@ async function verify(browser, width) {
       ?.querySelector('#shell')?.contentDocument?.body?.dataset.ltsBootState==='ready');
     const frame=session.page.frames().find(f=>new URL(f.url()).pathname.endsWith('/releases/'+release+'/index.html'));
     assert(frame,'published route reached the candidate');
-    await frame.locator('#nav [data-v="Atualizações"]:visible,#dx1MobileNav [data-mobile-route="Atualizações"]:visible').click();
+    await session.page.locator('#wealth').waitFor({state:'visible'});
+    await frame.waitForFunction(() => window.__LTS_V407_DOCUMENTS?.installed && D && !N.classList.contains('hidden'));
+    await frame.locator('[data-mobile-route="Atualizações"]:visible,#nav [data-v="Atualizações"]:visible').first().click();
     const disclosure = frame.getByText('Enviar e consultar documentos',{exact:true});
     const form = frame.locator('.v476-upload');
     assert.equal(await form.isHidden(),true);
