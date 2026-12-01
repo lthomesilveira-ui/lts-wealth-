@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const {chromium, webkit} = require('playwright');
 const release = process.env.LTS_MOBILE_RELEASE || 'v476';
 process.env.LTS_FLOW_RELEASE = release;
-const {setup, open} = require('./lts_v382_browser.cjs');
+const {setup} = require('./lts_v382_browser.cjs');
 const {product} = require('./lts_v379_fixtures.cjs');
 
 async function verify(browser, width) {
@@ -47,9 +47,14 @@ async function verify(browser, width) {
       route.fulfill({json:{contract:'v149-evidence-review-readonly-canonical-v1',queue_documents:receipts,
         items:receipts?[{inbox_id:'sample-receipt',original_name:'Example.pdf',phase:'received'}]:[],
         write_allowed:false,financial_writer_called:false}}));
-    const frame = await open(session, release, true);
-    await frame.waitForFunction(() => window.__LTS_V407_DOCUMENTS?.installed);
-    await frame.locator('#nav [data-v="Atualizações"]:visible,#dx1MobileNav [data-mobile-route="Atualizações"]:visible').click();
+    await session.page.goto('http://127.0.0.1:8788/mobile/?source=home-screen',{waitUntil:'domcontentloaded'});
+    await session.page.waitForFunction(()=>document.querySelector('#wealth')?.contentDocument
+      ?.querySelector('#shell')?.contentDocument?.body?.dataset.ltsBootState==='ready');
+    const frame=session.page.frames().find(f=>new URL(f.url()).pathname.endsWith('/releases/'+release+'/index.html'));
+    assert(frame,'published route reached the candidate');
+    await session.page.locator('#wealth').waitFor({state:'visible'});
+    await frame.waitForFunction(() => window.__LTS_V407_DOCUMENTS?.installed && D && !N.classList.contains('hidden'));
+    await frame.locator('[data-mobile-route="Atualizações"]:visible,#nav [data-v="Atualizações"]:visible').first().click();
     const disclosure = frame.getByText('Enviar e consultar documentos',{exact:true});
     const form = frame.locator('.v476-upload');
     assert.equal(await form.isHidden(),true);
