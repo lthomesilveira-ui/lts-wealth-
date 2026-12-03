@@ -1,0 +1,6 @@
+{
+  "release": "v507",
+  "base_release": "v506",
+  "scope": "Show identified daily cash movements and distinguish differences in reported balances.",
+  "published_base_immutable": true
+}
