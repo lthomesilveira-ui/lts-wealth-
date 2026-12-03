@@ -1,5 +1,7 @@
 # Current execution sources
 
+V506 reconciles documented loan payments in spending and opens dated asset, debt and future-award details from the wealth overview.
+
 V505 keeps outstanding payments in projected cash and shows each bank position date and the loading stage of the selected report.
 
 V503 offers documented person and category combinations in the shared classification picker.
