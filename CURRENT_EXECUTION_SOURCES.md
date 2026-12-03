@@ -1,5 +1,7 @@
 # Current execution sources
 
+V505 keeps outstanding payments in projected cash and shows each bank position date and the loading stage of the selected report.
+
 V503 offers documented person and category combinations in the shared classification picker.
 
 V502 removes a confirmed purchase from the open classification lists immediately after a successful save.

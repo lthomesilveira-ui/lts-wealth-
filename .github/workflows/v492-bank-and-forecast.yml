@@ -11,10 +11,10 @@ jobs:
     container: mcr.microsoft.com/playwright:v1.58.2-noble
     env:
       LTS_FIRST_TOUCH_SAMPLES: '4'
-      LTS_OPENING_TEST_RELEASE: v503
-      LTS_FLOW_RELEASE: v503
-      LTS_MOBILE_RELEASE: v503
-      LTS_BROWSER_FIXTURE_RELEASE: v503
+      LTS_OPENING_TEST_RELEASE: v505
+      LTS_FLOW_RELEASE: v505
+      LTS_MOBILE_RELEASE: v505
+      LTS_BROWSER_FIXTURE_RELEASE: v505
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:

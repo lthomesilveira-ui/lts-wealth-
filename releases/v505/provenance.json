@@ -1,0 +1,6 @@
+{
+  "release": "v505",
+  "base_release": "v503",
+  "scope": "Show source-dated balances, view readiness and pending forecasts.",
+  "published_base_immutable": true
+}
