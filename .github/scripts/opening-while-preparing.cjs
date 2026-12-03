@@ -37,7 +37,7 @@ async function run(browser,width,scenario){
    await page.waitForFunction(()=>document.querySelector('#wealth').contentDocument?.querySelector('#shell')?.contentDocument?.querySelector('[data-lts-refresh-observation]')?.getAttribute('data-lts-refresh-observation')?.includes('"polls":1'));
    assert.equal(await panel.count(),0);
   }else{
-   await panel.getByText('29/10/2026').waitFor();
+   await panel.getByText('Saldo de 29/10', {exact:true}).waitFor();
    assert.match(await panel.innerText(),/150,00/);
    let details=panel.locator('details');
    await details.locator('summary').click();
