@@ -4242,6 +4242,7 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
    const gross=toCents(j.wealth_v167?.assets_central_including_pensions),debt=sum(Object.keys(debtNames).map(debtOf));
    const knownAssets=sum(Object.values(holdings).map(h=>h[1])),complete=gross!=null&&knownAssets===gross;
    const net=complete?subtract(gross,debt):null,potential=sum([net,award('net')]);
+   const familyOrigin=root.querySelector('.v398-family details')?.cloneNode(true);
    const details=new Map(),register=(id,title,build)=>details.set(id,{title,build});
    const text=(box,txt)=>{if(txt)box.append(el('p',txt));};
    const link=(label,n,id,cls)=>{const b=el('button',null,'wealth-value '+(cls||''));b.type='button';b.dataset.wealthDetail=id;b.append(el('span',label),el('strong',value(n)));return b;};
@@ -4279,7 +4280,7 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
     if(id==='pai_mae'){
      const f=c.indexation||{};fact(box,'Principal',toCents(f.original_principal_brl));fact(box,'Correção acumulada pela poupança',toCents(f.accrued_savings_brl));
      if(f.confirmed_repayments_brl)fact(box,'Amortizações confirmadas',toCents(f.confirmed_repayments_brl));
-     origin(box,f.source_label||'Contrato familiar',f.as_of);text(box,'Correção até '+day(f.corrected_through)+'. '+(c.contractual_due_date?'Vencimento em '+day(c.contractual_due_date)+'.':'Sem vencimento contratual definido.'));return;
+     origin(box,f.source_label||'Contrato familiar',f.as_of);text(box,'Correção até '+day(f.corrected_through)+'. '+(c.contractual_due_date?'Vencimento em '+day(c.contractual_due_date)+'.':'Sem vencimento contratual definido.'));if(familyOrigin)box.append(familyOrigin.cloneNode(true));return;
     }
     origin(box,estimated?'Estimativa pelas parcelas fixas do contrato':c.documentary_source_label||'Fonte do saldo a confirmar',estimated?estimate.asOf:c.current_debt_as_of);
     if(estimated){fact(box,'Principal contratado',toCents(estimate.initialPrincipal));text(box,'Saldo calculado pelas prestações restantes à taxa implícita do contrato. A quitação depende de extrato atualizado.');}
@@ -4327,7 +4328,7 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
     if(dueReview(mortgage))a.querySelector('button')?.append(el('small','Revisar avaliação'));
     b.append(el('h2','Dívidas'),link('Total das dívidas',debt,'debts'));debtLinks(b);
     if(estimate)b.querySelector('[data-wealth-detail="debt-volvo"]')?.append(el('small','Saldo estimado'));
-    cols.replaceChildren(a,b);
+    cols.replaceChildren(a,b);root.querySelector('.v398-family')?.remove();b.querySelector('[data-wealth-detail="debt-pai_mae"]').setAttribute('data-v398-family','');
     const f=el('article',null,'v168-card wealth-future');f.append(el('h2','Ativos futuros · RSUs'),link('Bruto estimado',award('gross'),'future'),link('Reserva para impostos',award('reserve'),'future'),link('Líquido estimado',award('net'),'future'));
     if(!rs)text(f,window.__LTS_V411_RSU?.status==='error'?'Agenda indisponível. Consulte a aba RSUs e awards.':'Aguardando a agenda de concessões.');
     if(oldFuture)oldFuture.replaceWith(f);else cols.after(f);
@@ -4335,6 +4336,12 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
    }else{
     const family=root.querySelector('[data-v309-contract="pai_mae"]');if(family){family.replaceChildren(el('h3','Pai e Mãe'),link('Saldo corrigido pela poupança',debtOf('pai_mae'),'debt-pai_mae'),el('small','Sem vencimento contratual definido'));}
     root.querySelectorAll('.v463-debt-basis').forEach(e=>e.remove());
+    for(const p of root.querySelectorAll('.v408-cipo-source .v408-material')){
+     const disclosure=p.parentElement.querySelector('details');if(!disclosure||p.querySelector('button'))continue;
+     const pieces=p.textContent.split(/(R\$[\s\u00a0]*[\d.]+,\d{2})/);p.replaceChildren();
+     for(const piece of pieces){if(!/^R\$/.test(piece)){p.append(document.createTextNode(piece));continue;}
+      const b=el('button',piece,'wealth-inline');b.type='button';b.onclick=()=>{disclosure.open=true;disclosure.querySelector('summary')?.focus();};p.append(b);}
+    }
     let num=0;
     for(const v of root.querySelectorAll('strong,b,dd,td,.v168-asof,.v168-kpi small')){
      if(!/R\$/.test(v.textContent)||v.closest('button,a,summary,[data-wealth-detail]')||v.querySelector('button,a,b,strong,dd,td'))continue;
