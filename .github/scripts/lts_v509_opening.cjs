@@ -31,7 +31,7 @@ async function check(browser, width, scenario) {
   const ui=page.frameLocator('#shell');
   const preview=ui.locator('#ltsPreparedOpeningMonth');
   await ui.locator('.opening-position').getByText('Saldo de 29/10').waitFor();
-  const frame=page.frames().find(f=>f.url().endsWith('/releases/v509/index.html'));
+  const frame=await (await page.locator('#shell').elementHandle()).contentFrame();
   const response=page.waitForResponse(r=>r.url().endsWith('/rpc/lts_browser_prepared_month_v509'));
   if(scenario==='late')await frame.evaluate(()=>window.dispatchEvent(new Event('lts:data-invalidated')));
   openMonth();await response;
