@@ -1,0 +1,6 @@
+{
+  "release": "v510",
+  "base_release": "v509",
+  "scope": "Identify documented changes in bank position in the daily movement detail.",
+  "published_base_immutable": true
+}
