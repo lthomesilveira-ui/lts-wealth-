@@ -1,5 +1,7 @@
 # Current execution sources
 
+V509 displays the verified current-month cash result during opening and prioritizes the chosen monthly report and dashboard projection.
+
 V507 shows identified daily inflows and outflows in each bank and the consolidated cash flow while a bank position is being reconciled.
 
 V506 reconciles documented loan payments in spending and opens dated asset, debt and future-award details from the wealth overview.
