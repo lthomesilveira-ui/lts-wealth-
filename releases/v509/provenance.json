@@ -1,0 +1,6 @@
+{
+  "release": "v509",
+  "base_release": "v507",
+  "scope": "Show the verified monthly result during opening and prioritize the selected dashboard reports.",
+  "published_base_immutable": true
+}
