@@ -39,9 +39,10 @@ async function verify(browser, width) {
     await row.waitFor();
     const details = ui.locator('#d-'+date+' + .fx89-details .fx89-detail-row');
     assert.equal(await details.count(), 0);
-    assert.ok((await row.boundingBox()).height<200);
     const closing = row.locator(':scope > *').nth(4);
     assert.match(await closing.innerText(), /104,00/);
+    const collapsedHeight = (await row.boundingBox()).height;
+    assert.ok(collapsedHeight>0);
     await row.locator('.exp').click();
     await details.first().waitFor();
     const labels = await details.locator('.fx89-detail-desc > span:first-child').allTextContents();
@@ -51,6 +52,9 @@ async function verify(browser, width) {
     assert.match(await closing.innerText(), /104,00/);
     assert.doesNotMatch(await frame.locator('body').innerText(), /bank_position_change|non_cash_marker/);
     assert.equal(await frame.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2), false);
+    await row.locator('.exp').click();
+    await details.first().waitFor({state:'detached'});
+    assert.ok(Math.abs((await row.boundingBox()).height-collapsedHeight)<2);
     assert.deepEqual(errors, []);
   } finally { await ctx.close(); }
 }
