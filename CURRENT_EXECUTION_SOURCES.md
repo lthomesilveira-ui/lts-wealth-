@@ -1,5 +1,7 @@
 # Current execution sources
 
+V510 identifies documented bank position changes separately in daily movement details.
+
 V509 displays the verified current-month cash result during opening and prioritizes the chosen monthly report and dashboard projection.
 
 V507 shows identified daily inflows and outflows in each bank and the consolidated cash flow while a bank position is being reconciled.
