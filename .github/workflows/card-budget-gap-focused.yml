@@ -1,7 +1,7 @@
 name: Ended card-budget audit focused QA
 on:
   pull_request:
-    paths: ['supabase/migrations/20261112020933_respect_card_budget_gap_terms.sql','rollback/card_budget_gap_terms.sql','tests/card-budget-gap.test.mjs','tests/card-gap-actions-consumer.cjs','tests/fixtures/card-budget-gap-setup.sql','.github/workflows/card-budget-gap-focused.yml']
+    paths: ['supabase/migrations/20261112020933_respect_card_budget_gap_terms.sql','rollback/card_budget_gap_terms.sql','tests/card-budget-gap.test.mjs','supabase/migrations/20261207224000_reconcile_card_review_evidence.sql','tests/reconciled-card-review.test.mjs','supabase/migrations/20261207225000_preserve_verified_cash_and_scheduled_occurrences.sql','supabase/migrations/20261207224500_exclude_only_itemized_settlements.sql','tests/card-gap-actions-consumer.cjs','tests/fixtures/card-budget-gap-setup.sql','.github/workflows/card-budget-gap-focused.yml']
 permissions:
   contents: read
 jobs:
@@ -23,3 +23,5 @@ jobs:
         env:
           ACTIONS_MODEL_FILE: releases/v442/lts-v333-actions-model.js
         run: node tests/card-gap-actions-consumer.cjs
+      - name: Check reconciled payments and documented budget decisions
+        run: node tests/reconciled-card-review.test.mjs
