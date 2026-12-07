@@ -11,3 +11,5 @@ Known reference assumptions, such as the last complete average still in use, bel
 Acceptance requires the complete app rendered with invented HTTP data in Chromium and WebKit on mobile and desktop. Compare financial responses with the immutable predecessor, measure the reclaimed report area, inspect closed/open screenshots, and verify original controls, failed/incomplete states, bank warnings, navigation and absence of duplicates. No owner screenshot or financial data may be published. Synthetic success is distinct from real authenticated-device acceptance and from publication.
 
 This request is additive. It does not close unrelated historical or recovery/security requests, and changes no approved financial policy.
+
+A collapsed day in the cash-flow table contains dates, amounts, and compact status indicators. Keep pending payment descriptions, dates and amounts in the day’s expanded movement detail. Apply this to every account, date and screen width. A payment awaiting confirmation stays in its existing financial state when the detail is opened or closed.

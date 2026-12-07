@@ -2092,7 +2092,7 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
   const action=()=>'<button type="button" class="v168-btn" data-v365-updates>Atualizações e pendências</button>';
   const pair=(name,value,note='')=>'<div class="v365-pair"><span>'+esc(name)+(note?'<small>'+esc(note)+'</small>':'')+'</span><b>'+money(value)+'</b></div>';
   const kpi=(name,value,note='')=>'<article class="v168-kpi"><span>'+esc(name)+'</span><strong>'+money(value)+'</strong><small>'+esc(note)+'</small></article>';
-  const pending=()=>list(FLOWQ?.observed_bank_movements?.pending_projections).filter(e=>ACC==='Consolidado'||e.account===ACC);
+  const pending=()=>list(FLOWQ?.observed_bank_movements?.pending_projections).filter(e=>!e.bank_confirmed&&!e.is_suppressed&&(ACC==='Consolidado'||e.account===ACC));
   flowDayMaterial=function(day,prev){return priorMaterial(day,prev)||pending().some(e=>e.event_date===day.date);};
   function bridge(day){
    const banks=ACC==='Consolidado'?['Itaú','Bradesco','C6']:[ACC],rows=[];
@@ -2131,6 +2131,7 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
      }
      row.querySelector('.exp')?.setAttribute('aria-label','Conferir a mudança de saldo em '+date(day.date));
     }
+    if(obligations.length)row.querySelector('.exp')?.setAttribute('aria-label','Ver movimentos e pagamentos a confirmar em '+date(day.date));
     let detail=row.nextElementSibling;
     if(EXP.has(day.date)&&(html||obligations.length)){
      if(!detail?.classList.contains('fx89-details'))continue;
@@ -2138,10 +2139,14 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
      detail.querySelectorAll('.v365-bridge').forEach(node=>node.remove());
      if(obligations.length&&!detail.querySelector('.v365-obligations')){
       const box=document.createElement('section');box.className='v365-obligations';
-      box.innerHTML='<h3>Pagamentos a confirmar</h3>'+obligations.map((e,i)=>'<div class="v365-pair"><span>'+esc(e.description)+'<small>Vencimento '+esc(date(e.event_date))+' · '+esc(e.account)+'. Pagamento ainda não identificado.</small></span><b>'+money(Math.abs(Number(e.signed_amount)))+'</b><button class="v168-btn" data-v365-invoice="'+i+'">Abrir fatura</button></div>').join('');
+      box.innerHTML='<h3>Pagamentos a confirmar</h3>'+obligations.map((e,i)=>{
+       const invoice=e.source==='card_invoice'||isCardSettlement(e);
+       const action=invoice?'<button class="v168-btn" data-v365-invoice="'+i+'">Abrir fatura</button>':'';
+       return '<div class="v365-pair"><span>'+esc(e.description)+'<small>Vencimento '+esc(date(e.event_date))+' · '+esc(e.account)+'</small></span><b>'+money(Math.abs(Number(e.signed_amount)))+'</b>'+action+'</div>';
+      }).join('');
       box.querySelectorAll('[data-v365-invoice]').forEach(b=>b.onclick=()=>openCardSettlement(obligations[Number(b.dataset.v365Invoice)]));detail.appendChild(box);
      }
-    }else if(obligations.length&&!row.querySelector('.v365-balance-status'))row.firstElementChild.insertAdjacentHTML('beforeend','<small class="v365-balance-status">Pagamento a confirmar</small>');
+    }
    }
   }
   function fgtsPosition(j){

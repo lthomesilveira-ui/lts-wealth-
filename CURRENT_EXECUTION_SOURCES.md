@@ -1,6 +1,6 @@
 # Current execution sources
 
-V512 carries a documented loan estimate forward from the last confirmed payment while an installment awaits confirmation.
+V512 carries a documented loan estimate forward from the last confirmed payment while an installment awaits confirmation. Cash flow lists unconfirmed payments inside the expanded daily detail.
 
 V511 keeps overdue notices below the daily amounts on phones and larger displays.
 

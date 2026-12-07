@@ -5,6 +5,7 @@ on:
       - 'releases/v512/**'
       - 'mobile/current.json'
       - '.github/scripts/lts_v512_wealth_due.cjs'
+      - '.github/scripts/lts_v512_flow_detail.cjs'
       - '.github/workflows/v512-wealth-due.yml'
 permissions:
   contents: read
@@ -28,3 +29,4 @@ jobs:
           npm install --no-save --package-lock=false playwright@1.58.2
           python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-v512-http.log 2>&1 &
           node .github/scripts/lts_v512_wealth_due.cjs
+          node .github/scripts/lts_v512_flow_detail.cjs

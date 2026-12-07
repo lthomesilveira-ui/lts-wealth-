@@ -1,6 +1,6 @@
 {
   "release": "v512",
   "base_release": "v511",
-  "scope": "Preserve the dated loan estimate and net worth through unconfirmed scheduled payments.",
+  "scope": "Preserve dated debt estimates in net worth and show pending payment descriptions inside expanded daily movement details.",
   "published_base_immutable": true
 }
