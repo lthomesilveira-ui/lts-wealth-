@@ -80,5 +80,38 @@ for (const [change,args] of [
   ["delete from lts_fact_confirmation",[]]
 ]) await transaction(()=>exec(change,args),async()=>assert.equal(await excluded(),0,'Incomplete or ambiguous composition preserves the bank row'));
 
+
+const cashMigration = await read('supabase/migrations/20261207225000_preserve_verified_cash_and_scheduled_occurrences.sql');
+await db.exec(`
+create function public.lts_v178_norm(text) returns text language sql immutable as $$select lower($1)$$;
+create table test_cash_base(event_date date,account text,description text,signed_amount numeric,source text,source_ref text,confidence text,account_assignment text,legacy_index int,original_date date,displaced boolean);
+create function public.lts_corrected_cashflow_fix86_v4(p_user_id uuid,p_from date,p_to date) returns setof test_cash_base language sql as $body$
+with base as materialized(select * from public.test_cash_base where event_date between p_from and p_to), operated_current as(select * from base where false)
+select * from base
+union all
+select o.* from operated_current o
+$body$;
+create table public.projecao_op(usuario_id uuid,dados jsonb);
+alter table public.lts_open_finance_staging add column raw_hash text, add column description_raw text;
+create function public.lts_future_bank_identity_v290(uuid,uuid) returns jsonb language sql as $$select '{"kind":"scheduled_obligation","represented_in_flow":false}'::jsonb$$;
+create function public.lts_future_bank_identity_v293(p_user_id uuid,p_staging_id uuid) returns jsonb language sql as $body$
+WITH s AS MATERIALIZED(SELECT * FROM public.lts_open_finance_staging WHERE user_id=p_user_id AND id=p_staging_id), confirmed AS MATERIALIZED(SELECT 1 WHERE false)
+SELECT coalesce(public.lts_future_bank_identity_v290(p_user_id,p_staging_id),'{}')||coalesce((select null::jsonb),'{}')
+$body$;
+`);
+await db.exec(cashMigration);
+const dayCount = async()=> (await exec("select count(*)::int n from public.lts_corrected_cashflow_fix86_v4($1,'2023-01-09','2023-01-09') where signed_amount=-100",[owner])).rows[0].n;
+assert.equal(await dayCount(),1,'Confirmed bank debit stays in cash flow');
+await transaction(()=>exec("insert into test_cash_base(event_date,account,signed_amount,source,source_ref) values('2023-01-09','C6',-100,'open_finance',$1)",[debit]),async()=>assert.equal(await dayCount(),1,'Existing cash row is not repeated'));
+const schedule = '00000000-0000-4000-8000-000000000014';
+await exec("insert into lts_open_finance_staging(id,user_id,resource_type,currency,signed_amount,posting_date,normalized_payload,institution_name,raw_hash) values($1,$2,'transaction','BRL',-45,current_date+2,'{\"status\":\"PENDING\"}','C6','fixture-hash')",[schedule,owner]);
+await exec("insert into test_cash_base(event_date,account,description,signed_amount,source,source_ref) values(current_date+2,'C6','Utility',-45,'legacy_fix86','evento_base:25')");
+await exec(`insert into projecao_op values($1,jsonb_build_object('tipo','valor','status','ativa','escopo','ocorrencia','dia',(current_date+2)::text,'depois',jsonb_build_object('valor',45),'bank_schedule',jsonb_build_object('staging_id',$2::text,'source_ref','evento_base:25','raw_hash','fixture-hash')))`,[owner,schedule]);
+const linked = async()=> (await exec("select public.lts_future_bank_identity_v293($1,$2) j",[owner,schedule])).rows[0].j.represented_in_flow;
+assert.equal(await linked(),true);
+await transaction(()=>exec("update projecao_op set dados=jsonb_set(dados,'{status}','\"revertida\"')"),async()=>assert.equal(await linked(),false));
+await transaction(()=>exec("update lts_open_finance_staging set raw_hash='changed' where id=$1",[schedule]),async()=>assert.equal(await linked(),false));
+await transaction(()=>exec("update test_cash_base set signed_amount=-46"),async()=>assert.equal(await linked(),false));
+
 await db.close();
 console.log('Passed issuer, duplicate, ownership, timing and recurring-budget regression cases.');
