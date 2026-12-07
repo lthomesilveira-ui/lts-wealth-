@@ -60,5 +60,25 @@ await exec(`insert into lts_projection_replacement_rule(user_id,description_exac
 assert.deepEqual(await months(),['2023-03','2023-04']);
 await transaction(()=>exec("update evento_base set dados=jsonb_set(dados,'{valor}','150')"),async()=>assert.deepEqual(await months(),['2023-04']));
 await transaction(()=>exec("update test_policy set payload=jsonb_set(payload,'{rules,0,decision_ref}','null')"),async()=>assert.deepEqual(await months(),[]));
+
+await db.exec(`create table test_expense_item(user_id uuid,source_ref text,source_table text,amount numeric,event_date date,coverage_mode text);
+create function public.lts_expense_rows_pre_categories_v290(uuid,date,date)
+returns setof test_expense_item language sql stable as $$select * from public.test_expense_item where user_id=$1 and event_date between $2 and $3$$;`);
+const expensesMigration = await read('supabase/migrations/20261207224500_exclude_only_itemized_settlements.sql');
+await db.exec(expensesMigration.slice(0,expensesMigration.indexOf('do $install$')));
+const components = [{source_ref:'part-one',source_table:'staging',amount:80},{source_ref:'part-two',source_table:'document',amount:20}];
+await exec("insert into lts_access_audit values($1,'reviewed_invoice_expense_components_v1',$2)",[owner,JSON.stringify({invoice_source:bill,bank_source:debit,items_on:'2023-01-01',components})]);
+for (const item of components) await exec("insert into test_expense_item values($1,$2,$3,$4,'2023-01-01','card_observed_documented')",[owner,item.source_ref,item.source_table,item.amount]);
+const excluded = async()=> (await exec("select * from lts_projection_private_v412.itemized_invoice_settlements($1,'2023-01-09','2023-01-09')",[owner])).rows.length;
+assert.equal(await excluded(),1,'Payment-day-only search verifies all items from their own date');
+for (const [change,args] of [
+  ["delete from test_expense_item where source_ref='part-two'",[]],
+  ["update test_expense_item set amount=79 where source_ref='part-one'",[]],
+  ["insert into test_expense_item select * from test_expense_item where source_ref='part-two'",[]],
+  ["update test_expense_item set user_id=$1 where source_ref='part-two'",[other]],
+  ["update test_expense_item set coverage_mode='bank_observed_individual'",[]],
+  ["delete from lts_fact_confirmation",[]]
+]) await transaction(()=>exec(change,args),async()=>assert.equal(await excluded(),0,'Incomplete or ambiguous composition preserves the bank row'));
+
 await db.close();
 console.log('Passed issuer, duplicate, ownership, timing and recurring-budget regression cases.');
