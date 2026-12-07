@@ -1,0 +1,6 @@
+{
+  "release": "v512",
+  "base_release": "v511",
+  "scope": "Preserve the dated loan estimate and net worth through unconfirmed scheduled payments.",
+  "published_base_immutable": true
+}
