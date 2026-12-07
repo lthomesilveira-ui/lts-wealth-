@@ -19,6 +19,14 @@ function report(args,posted){
    'Itaú':{balance:0,opening_balance:0,net:0},C6:{balance:0,opening_balance:0,net:0},
    summary:{events:2,entries:0,exits,net:-exits},fix86_columns:{saldo_anterior:opening,saldo_anterior_operacional:opening,entradas:0,saidas:exits,entradas_operacionais:0,saidas_operacionais:exits,saldo_final:closing,saldo_final_operacional:closing}};
  });
+ if(!posted){
+  const d=rows[0],version='observed-position-not-reconciled-ledger-v1';
+  Object.assign(d,{movements_complete:false,pending_position_coverage:25,
+   cash_position_guard:{version,as_of:date,position_delta:-25,previous_columns:{entradas:0,saidas:10},known_day_summary:{events:1}}});
+  Object.assign(d.Consolidado,{known_movements_net:-10});
+  Object.assign(d.Bradesco,{movements_complete:false,known_movements_net:-10,pending_position_coverage:25,cash_position_guard:{version,position_delta:-25,unexplained_balance_difference:-25}});
+  Object.assign(d.fix86_columns,{entradas:null,saidas:null,entradas_operacionais:null,saidas_operacionais:null});
+ }
  data.flow.current_future={...data.flow.current_future,days:rows,events:[movement,...rows.map((d,i)=>({event_date:d.date,account:'Bradesco',source:'current_event',source_ref:'other-'+i,description:'Despesa de teste',signed_amount:i===0?-10:-1}))]};
  data.flow.historical={...data.flow.historical,days:[],events:[]};
  data.flow.observed_bank_movements={pending_projections:posted?[]:[obligation]};
@@ -51,7 +59,7 @@ async function run(browser,width){
    const cells=row.locator(':scope > .fx87-cell');
    assert.match(await cells.nth(1).innerText(),/150,00/);assert.match(await cells.nth(3).innerText(),/35,00/);
    assert.match(await cells.nth(3).innerText(),/25,00 estimados/);assert.match(await cells.nth(4).innerText(),/115,00/);
-   assert.doesNotMatch(await row.innerText(),/Parcela do contrato/);
+   assert.doesNotMatch(await row.innerText(),/Parcela do contrato|Diferença de posição/);
    await row.locator('.exp').click();const detail=ui.locator('#d-'+date+' + .fx89-details');
    assert.equal(await detail.getByText('Parcela do contrato de teste',{exact:true}).count(),1);assert.match(await detail.innerText(),/Estimada · vencimento 30\/10\/2026/);
    await row.locator('.exp').click();assert.equal(await detail.count(),0);

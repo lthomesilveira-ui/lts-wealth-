@@ -550,7 +550,11 @@
     const known=identifiedCash(row,'Consolidado');
     entries=known?.entries??null;exits=known?.exits??null;
     basis='Posição bancária informada · movimentação não conciliada';
-    if(known)basis+=' · movimentos identificados · diferença de posição: '+cell(number(row.cash_position_guard.position_delta));
+    if(known){
+     const residual=(number(row.cash_position_guard.position_delta)??0)+(number(row.pending_position_coverage)??0);
+     if(number(row.estimated_outflow_carried)>0)basis+=' · inclui saídas estimadas';
+     if(Math.abs(residual)>.005)basis+=' · diferença de posição: '+cell(residual);
+    }
    }else{
     if(entries==null)entries=tot.valid?tot.entries:null;
     if(exits==null)exits=tot.valid?tot.exits:null;

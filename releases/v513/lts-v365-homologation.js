@@ -19,7 +19,8 @@
    const banks=ACC==='Consolidado'?['Itaú','Bradesco','C6']:[ACC],rows=[];
    for(const bank of banks){
     const b=day[bank]||{},guard=b.cash_position_guard;
-    const delta=amount(guard?.unexplained_balance_difference??guard?.position_delta);
+    const rawDelta=amount(guard?.unexplained_balance_difference??guard?.position_delta);
+    const delta=rawDelta===null?null:rawDelta+(amount(b.pending_position_coverage)||0);
     if(!guard||delta===null||Math.abs(delta)<.005)continue;
     const opening=amount(b.opening_balance),net=amount(b.known_movements_net??guard.ledger_reconstruction?.net);
     const reconstructed=opening!==null&&net!==null?opening+net:null;
@@ -45,13 +46,16 @@
     const obligations=obligationsByDay.get(day.date)||[],html=bridge(day);
     const carried=amount((ACC==='Consolidado'?day:day[ACC])?.estimated_outflow_carried);
     if(carried>0&&row.children[3]&&!row.children[3].querySelector('.flow-estimate')){
+     row.children[3].querySelector('.v507-known')?.remove();
      const label=document.createElement('small');label.className='flow-estimate';
      label.textContent=money(carried)+' estimados';row.children[3].appendChild(label);
     }
     if(html){
      row.classList.add('v365-unreconciled');const cell=row.children[4];
      if(cell&&!cell.querySelector('.v365-balance-status')){
-      const diff=amount(ACC==='Consolidado'?day.cash_position_guard?.position_delta:day[ACC]?.cash_position_guard?.position_delta);
+      const scope=ACC==='Consolidado'?day:day[ACC];
+      const rawDiff=amount(scope?.cash_position_guard?.position_delta);
+      const diff=rawDiff===null?null:rawDiff+(amount(scope?.pending_position_coverage)||0);
       const note=diff===null||Math.abs(diff)<.005?'Saldo a conferir':'Diferença de posição '+(diff>0?'+':'')+money(diff);
       cell.insertAdjacentHTML('beforeend','<small class="v365-balance-status">'+esc(note)+'</small>');
      }
