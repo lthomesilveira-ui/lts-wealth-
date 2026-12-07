@@ -13,3 +13,5 @@ Acceptance requires the complete app rendered with invented HTTP data in Chromiu
 This request is additive. It does not close unrelated historical or recovery/security requests, and changes no approved financial policy.
 
 A collapsed day in the cash-flow table contains dates, amounts, and compact status indicators. Keep pending payment descriptions, dates and amounts in the day’s expanded movement detail. Apply this to every account, date and screen width. A payment awaiting confirmation stays in its existing financial state when the detail is opened or closed.
+
+Keep the day and column scroll controls in reach. Test the first and last day in both browser engines. A still-payable estimate belongs in projected outflows and the expanded day on both bank and consolidated views. Verify its replacement upon posted evidence and retain the original contractual due date.

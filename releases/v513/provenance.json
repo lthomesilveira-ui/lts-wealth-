@@ -1,0 +1,6 @@
+{
+  "release": "v513",
+  "base_release": "v512",
+  "scope": "Visible cash flow scrolling and itemized estimated outflows in the current projection.",
+  "published_base_immutable": true
+}

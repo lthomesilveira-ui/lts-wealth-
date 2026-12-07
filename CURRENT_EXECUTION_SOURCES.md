@@ -1,5 +1,7 @@
 # Current execution sources
 
+V513 itemizes pending installments in daily projected outflows. The Pages workflow checks the current release for scrolling and forecast visibility before deployment.
+
 V512 carries a documented loan estimate forward from the last confirmed payment while an installment awaits confirmation. Cash flow lists unconfirmed payments inside the expanded daily detail.
 
 V511 keeps overdue notices below the daily amounts on phones and larger displays.
