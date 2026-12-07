@@ -1,5 +1,7 @@
 # Current execution sources
 
+V511 keeps overdue notices below the daily amounts on phones and larger displays.
+
 V510 identifies documented bank position changes separately in daily movement details.
 
 V509 displays the verified current-month cash result during opening and prioritizes the chosen monthly report and dashboard projection.
