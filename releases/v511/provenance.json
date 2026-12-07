@@ -1,0 +1,6 @@
+{
+  "release": "v511",
+  "base_release": "v510",
+  "scope": "Keep overdue notices clear of monetary columns in daily cash flow at every screen width.",
+  "published_base_immutable": true
+}
