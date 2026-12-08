@@ -1,0 +1,6 @@
+{
+  "release": "v514",
+  "base_release": "v513",
+  "scope": "Keep verified balances accessible during a partial card update.",
+  "published_base_immutable": true
+}
