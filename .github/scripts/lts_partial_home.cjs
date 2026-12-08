@@ -43,6 +43,14 @@ async function test(browser,width){
   assert.equal(await home.isVisible(),false);
   const dash=frame.locator('#nav [data-v="Dashboard"]:visible,#dx1MobileNav [data-mobile-route="Dashboard"]:visible');
   await dash.first().click();await home.getByText('Bradesco',{exact:true}).waitFor();
+  const actions=frame.locator('#nav [data-v="Atualizações"]:visible,#dx1MobileNav [data-mobile-route="Atualizações"]:visible');
+  await actions.first().click();
+  for(const selector of ['#v181ReviewQueue','#v312CardReview','#v296IncomeQueue']){
+   await ui.locator(selector).waitFor({state:'visible'});
+  }
+  assert.equal(await ui.locator('#v269-incomplete-panel').isVisible(),false);
+  assert.equal(await home.isVisible(),false);
+  await dash.first().click();await home.getByText('Bradesco',{exact:true}).waitFor();
   complete=true;
   await frame.evaluate(async()=>{await S.rpc('lts_browser_product_v1');});
   await home.waitFor({state:'hidden'});await ui.locator('#app').waitFor({state:'visible'});
