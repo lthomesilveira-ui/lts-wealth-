@@ -1,5 +1,7 @@
 # Current execution sources
 
+V514 displays verified bank balances on the home screen while card projections are incomplete. The release gate exercises partial opening, navigation and recovery.
+
 V513 itemizes pending installments in daily projected outflows. The Pages workflow checks the current release for scrolling and forecast visibility before deployment.
 
 V512 carries a documented loan estimate forward from the last confirmed payment while an installment awaits confirmation. Cash flow lists unconfirmed payments inside the expanded daily detail.

@@ -2,7 +2,7 @@ name: Cash flow scrolling and estimated outflows
 on:
   workflow_call:
   pull_request:
-    paths: ['releases/**', 'mobile/**', 'backend/**', '.github/scripts/lts_flow_scroll_estimate.cjs', '.github/scripts/lts_flow_forecast_*.sql', '.github/workflows/cash-flow-acceptance.yml', '.github/workflows/pages.yml']
+    paths: ['releases/**', 'mobile/**', 'backend/**', '.github/scripts/lts_flow_scroll_estimate.cjs', '.github/scripts/lts_partial_home.cjs', '.github/scripts/lts_flow_forecast_*.sql', '.github/workflows/cash-flow-acceptance.yml', '.github/workflows/pages.yml']
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,7 @@ jobs:
       - run: |
           python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-flow-acceptance.log 2>&1 &
           LTS_RELEASE=$(node -p "require('./mobile/current.json').release") node .github/scripts/lts_v309_wait_http.cjs
+          node .github/scripts/lts_partial_home.cjs
           node .github/scripts/lts_flow_scroll_estimate.cjs
 
   forecast-calculation:
