@@ -1,0 +1,6 @@
+{
+  "release": "v515",
+  "base_release": "v514",
+  "scope": "Keep operational reviews available independently of card projections.",
+  "published_base_immutable": true
+}
