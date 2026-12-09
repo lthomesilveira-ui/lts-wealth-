@@ -1,5 +1,7 @@
 # Current execution sources
 
+V516 keeps dated bank balances and verified reports accessible while a card cycle is incomplete.
+
 V515 keeps action and classification queues accessible during partial card reconciliation.
 
 V514 displays verified bank balances on the home screen while card projections are incomplete. The release gate exercises partial opening, navigation and recovery.

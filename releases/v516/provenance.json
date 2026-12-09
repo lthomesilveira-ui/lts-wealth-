@@ -1,0 +1,6 @@
+{
+  "release": "v516",
+  "base_release": "v515",
+  "scope": "Keep verified reports available during an incomplete billing cycle.",
+  "published_base_immutable": true
+}
