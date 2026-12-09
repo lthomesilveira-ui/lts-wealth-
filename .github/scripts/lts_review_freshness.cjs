@@ -9,6 +9,8 @@ async function verify(engine, width) {
   let rows = [{source_ref:'example-purchase',event_date:'2026-10-28',account_source:'Cartão de teste',description:'Compra demonstrativa',currency:'BRL',amount:5}];
   const bank_positions=[['341','Itaú',10],['237','Bradesco',20],['336','C6',30]].map(([institution_code,institution,balance])=>({institution_code,institution,balance,as_of:'2026-10-30T08:00:00-03:00'}));
   await ctx.route('**/rpc/lts_browser_cash_today_v242',route=>route.fulfill({json:{status:'complete',as_of:'2026-10-30',version:'cash-today-v179-current-canonical',cash:60,d0:0,brokerage_available:0,available_total:60,bank_positions}}));
+  let bankCount=4;
+  await ctx.route('**/rpc/lts_browser_open_finance_pending_v225',route=>route.fulfill({json:{version:'pending-expense-v225',transaction_count:bankCount,net_expense:20,unclassified_count:rows.length,transactions:[]}}));
   let fail = false;
   const read = {card:0,income:0,expense:0};
   for (const [queue, version] of [['card',312],['expense',229],['income',296]]) {
@@ -30,7 +32,11 @@ async function verify(engine, width) {
     await ui.getByText('Compra demonstrativa',{exact:true}).waitFor();
     await checked.waitFor();
     assert.match(await nav('Atualizações').getAttribute('aria-label'),/1 classificação pendente/);
+    const bank=ui.locator('.v225-provisional');
+    await bank.getByText(/4 compras/).waitFor();
+    assert.doesNotMatch(await bank.innerText(),/precisa.*categoria/);
     const before={...read};
+    bankCount=3;
     rows=[];
     await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
     // A page restored immediately after a completed read is already considered fresh.
@@ -39,6 +45,7 @@ async function verify(engine, width) {
     await ui.getByText('Nenhum lançamento de cartão a classificar.').waitFor();
     await checked.waitFor();
     assert.equal(await nav('Atualizações').getAttribute('aria-label'),'Ações');
+    await bank.getByText(/3 compras/).waitFor();
     for (const queue of Object.keys(before)) assert(read[queue]>before[queue],queue+' re-read');
     rows=[{source_ref:'example-new',event_date:'2026-10-29',account_source:'Cartão de teste',description:'Segunda compra demonstrativa',currency:'BRL',amount:7}];
     await nav('Dashboard').click();

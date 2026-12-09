@@ -1,5 +1,7 @@
 # Current execution sources
 
+V518 keeps bank processing separate from the classification queues and rechecks its source on return.
+
 V517 rechecks classification queues on entry and return to an open session.
 
 V516 keeps dated bank balances and verified reports accessible while a card cycle is incomplete.

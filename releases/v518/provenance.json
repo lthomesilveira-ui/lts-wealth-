@@ -1,0 +1,6 @@
+{
+  "release": "v518",
+  "base_release": "v517",
+  "scope": "Refresh provisional bank purchases and keep classification counts in the review queues.",
+  "published_base_immutable": true
+}
