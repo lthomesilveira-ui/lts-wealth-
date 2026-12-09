@@ -1,5 +1,7 @@
 # Current execution sources
 
+V519 displays dated bank projections on the Dashboard during incomplete C6 billing.
+
 V518 keeps bank processing separate from the classification queues and rechecks its source on return.
 
 V517 rechecks classification queues on entry and return to an open session.

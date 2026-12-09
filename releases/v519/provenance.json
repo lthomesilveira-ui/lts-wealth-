@@ -1,0 +1,6 @@
+{
+  "release": "v519",
+  "base_release": "v518",
+  "scope": "Show dated projections for unaffected banks from the guarded cash-flow reader.",
+  "published_base_immutable": true
+}
