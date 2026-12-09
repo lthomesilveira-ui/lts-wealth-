@@ -1,5 +1,7 @@
 # Current execution sources
 
+V517 rechecks classification queues on entry and return to an open session.
+
 V516 keeps dated bank balances and verified reports accessible while a card cycle is incomplete.
 
 V515 keeps action and classification queues accessible during partial card reconciliation.

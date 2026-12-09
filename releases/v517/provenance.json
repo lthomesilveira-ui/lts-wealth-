@@ -1,0 +1,6 @@
+{
+  "release": "v517",
+  "base_release": "v516",
+  "scope": "Recheck the classification queues across existing browser sessions.",
+  "published_base_immutable": true
+}
