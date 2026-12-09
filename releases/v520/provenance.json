@@ -1,0 +1,6 @@
+{
+  "release": "v520",
+  "base_release": "v519",
+  "scope": "Keep the approved Dashboard order and place partial bank data inside the projection report.",
+  "published_base_immutable": true
+}
