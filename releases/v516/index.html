@@ -3,7 +3,7 @@
  'use strict';
  const previous=root.fetch.bind(root),origin='https://tadhkamnwtsbdozwkyut.supabase.co',capability='lts-wealth-v269-c6-completeness';
  const prepared=new Set(['lts_browser_prepared_month_v509','lts_browser_month_overview_v393','lts_browser_flow_v242','lts_browser_card_cycles_v226','lts_browser_card_cycles_v229','lts_browser_card_detail_v226','lts_browser_product_v1']);
- const partialReaders=new Set(["lts_browser_month_overview_v393","lts_browser_expenses_v229","lts_browser_monthly_v229","lts_browser_wealth_detail_v242","lts_browser_awards_v178","lts_browser_expense_review_queue_v229","lts_browser_income_review_queue_v296","lts_browser_card_review_queue_v312","lts_browser_expense_detail_v374","lts_browser_expense_composition_v374","lts_browser_expense_scope_detail_v374"]);
+ const partialReaders=new Set(["lts_browser_dashboard_cockpit_v1","lts_browser_month_overview_v393","lts_browser_expenses_v229","lts_browser_monthly_v229","lts_browser_wealth_detail_v242","lts_browser_awards_v178","lts_browser_expense_review_queue_v229","lts_browser_income_review_queue_v296","lts_browser_card_review_queue_v312","lts_browser_expense_detail_v374","lts_browser_expense_composition_v374","lts_browser_expense_scope_detail_v374"]);
  const parsedProducts=new WeakMap();
  let stateKnown=false,incomplete=false,sequence=0,accepted=0,acceptedEpoch=-1,acceptedRevision=null;
  root.__LTS_V269_COMPLETENESS=()=>({known:stateKnown,incomplete,revision:acceptedRevision});
