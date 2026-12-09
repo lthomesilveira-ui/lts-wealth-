@@ -70,10 +70,41 @@ async function check(browser, width, complete) {
     console.log(browser.browserType().name(),width,complete?'closed':'pending','passed');
   } finally { await ctx.close(); }
 }
+async function checkOpeningFailure(browser, cashFirst) {
+  const {page,ctx,errors}=await setup(browser,393,850);
+  let release;
+  const waitForOther=new Promise(resolve=>{release=resolve;});
+  const cash={status:'complete',as_of:day,cash:60,bank_positions:[
+    {institution:'Banco de teste',balance:60,as_of:'2026-10-29T10:00:00-03:00'}]};
+  await ctx.route('**/rpc/lts_browser_product_v1',async route=>{
+    if(cashFirst)await waitForOther;
+    await route.fulfill({status:500,json:{message:'Temporary failure'}});
+  });
+  await ctx.route('**/rpc/lts_browser_cash_today_v242',async route=>{
+    if(!cashFirst)await waitForOther;
+    await route.fulfill({json:cash});
+  });
+  try{
+    await page.goto(base+'/mobile/?source=home-screen',{waitUntil:'domcontentloaded'});
+    const ui=page.frameLocator('#wealth').frameLocator('#shell');
+    if(cashFirst)await ui.getByText('Banco de teste').waitFor();
+    else await ui.locator('body[data-lts-boot-state="data-error"]').waitFor();
+    release();
+    const card=ui.locator('body[data-lts-boot-state="data-error"] .opening-position');
+    await card.getByRole('button',{name:'Tentar novamente'}).waitFor();
+    assert.match(await card.innerText(),/60,00/);
+    assert.match(await card.innerText(),/Saldo de 29\/10/);
+    assert.deepEqual(errors,[]);
+    console.log('Verified bank positions survive product failure',cashFirst?'cash first':'product first');
+  }finally{release();await ctx.close();}
+}
 (async()=>{
   for(const engine of process.env.LTS_TEST_CHROMIUM?[chromium]:[chromium,webkit]){
     const browser=await engine.launch(process.env.LTS_TEST_CHROMIUM?{executablePath:process.env.LTS_TEST_CHROMIUM}:{});
-    try {for(const w of [393,1366])for(const complete of [false,true])await check(browser,w,complete);}
+    try {
+      for(const w of [393,1366])for(const complete of [false,true])await check(browser,w,complete);
+      for(const cashFirst of [true,false])await checkOpeningFailure(browser,cashFirst);
+    }
     finally {await browser.close();}
   }
 })().catch(e=>{console.error(e);process.exitCode=1;});

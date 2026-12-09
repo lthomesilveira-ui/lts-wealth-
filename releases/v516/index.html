@@ -852,7 +852,7 @@ async function bootShowPosition(run,session){
   if(total!==Math.round(Number(data.cash)*100))return;
   openingCashSnapshot={generation:run.generation,data};
   if(BOOT.phase==='ready'){window.__LTS_V269_RECHECK?.();return;}
-  if(!['loading','preparing','preparing-error'].includes(BOOT.phase))return;
+  if(!['loading','preparing','preparing-error','data-error','timeout'].includes(BOOT.phase))return;
   const rows=accounts.map(bank=>{
    return '<li><span>'+esc(bank.institution)+'</span><strong>'+brl(bank.balance)+'<small class="bank-source-time">'+esc(bankPositionLabel505(bank.as_of))+'</small></strong></li>';
   }).join('');
@@ -866,9 +866,19 @@ async function bootShowPosition(run,session){
   BOOT.position=card;
   bootPanel().replaceChildren(card);
   void showPreparedOpeningMonth(run,session,card);
-  if(BOOT.phase!=='loading')bootPreparingV415(PRODUCT_REFRESH_V415.describe(),()=>PRODUCT_REFRESH_V415.retry());
+  if(['data-error','timeout'].includes(BOOT.phase))bootRenderReadFailure(BOOT.phase);
+  else if(BOOT.phase!=='loading')bootPreparingV415(PRODUCT_REFRESH_V415.describe(),()=>PRODUCT_REFRESH_V415.retry());
   if(parent!==window)parent.dispatchEvent(new Event('lts:opening-position-visible'));
  }catch{/* The full product handles session and data errors. */}
+}
+function bootRenderReadFailure(phase){
+ const retry=()=>{if(BOOT.reloadRequired)location.reload();else load();};
+ if(BOOT.position){
+  bootPreparingV415({failed:true,retry:true,retryLabel:'Tentar novamente'},retry);
+  bootPhase(phase,true);
+  return;
+ }
+ bootScreen(phase,phase==='timeout'?'O carregamento demorou mais que o esperado':'Não foi possível carregar o painel','Tente novamente para atualizar os dados.',true,true);
 }
 function bootAuthError(error){
  return error?.status===401||['session_not_found','refresh_token_not_found','refresh_token_already_used'].includes(error?.code);
@@ -882,7 +892,11 @@ function load(){
  bootScreen('checking','Abrindo o LTS Wealth','Verificando sua sessão…');
  run.timer=setTimeout(()=>{
   if(!bootCurrent(run))return;
-  BOOT.reloadRequired=true;bootCancel('timeout');
+  BOOT.reloadRequired=true;
+  if(run.stage==='data'){
+   BOOT.run=null;run.finish({status:'timeout'});bootRenderReadFailure('timeout');return;
+  }
+  bootCancel('timeout');
   bootScreen('timeout','O carregamento demorou mais que o esperado','Tente novamente para recarregar esta página e verificar os dados.',true,run.stage==='data');
  },BOOT_DEADLINE_MS);
  (async()=>{
@@ -902,7 +916,7 @@ function load(){
     // Recheck session through the existing client; never infer expiry from SQL text.
     const check=await S.auth.getSession();
     if(!bootCurrent(run))return;
-    if(bootAuthError(check?.error)||(!check?.error&&!check?.data?.session)){login('Sua sessão terminou. Entre novamente.');return;}
+    if(bootAuthError(error)||error.status===403||bootAuthError(check?.error)||(!check?.error&&!check?.data?.session)){login('Sua sessão terminou. Entre novamente.');return;}
     throw error;
    }
    const refreshState=PRODUCT_REFRESH_V415.acceptProduct(j);
@@ -916,8 +930,9 @@ function load(){
   }catch(error){
    if(!bootCurrent(run))return;
    D=null;
-   if(run.stage==='session'&&bootAuthError(error)){login('Sua sessão terminou. Entre novamente.');return;}
-   bootScreen(run.stage==='session'?'session-error':'data-error',run.stage==='session'?'Não foi possível verificar sua sessão':'Não foi possível carregar os dados',run.stage==='session'?'Tente novamente em instantes.':BOOT.reloadRequired?'Os dados recebidos estão incompletos. Tente novamente para recarregar esta página.':'Tente carregar os dados novamente em instantes.',true,run.stage==='data');
+   if(bootAuthError(error)||error?.status===403){login('Sua sessão terminou. Entre novamente.');return;}
+   if(run.stage==='data')bootRenderReadFailure('data-error');
+   else bootScreen('session-error','Não foi possível verificar sua sessão','Tente novamente em instantes.',true);
    run.finish({status:'error'});
   }finally{
    clearTimeout(run.timer);if(BOOT.run===run)BOOT.run=null;

@@ -130,7 +130,13 @@
    return observed;
   }
   async function loadForecast(force=false){
-   const s=state.forecast;if(s.status==='loading'||(!force&&s.status!=='idle'))return;
+   const s=state.forecast;
+   if(window.__LTS_V269_COMPLETENESS?.().incomplete){
+    if(!s.sourceBlocked){s.token=(s.token||0)+1;s.sourceBlocked=true;s.status='incomplete';s.parts=[];s.data=null;s.error=null;state.planningUI={status:'incomplete',date:day(),data:null};}
+    return;
+   }
+   if(s.sourceBlocked){s.sourceBlocked=false;s.status='idle';}
+   if(s.status==='loading'||(!force&&s.status!=='idle'))return;
    const token=(s.token||0)+1;s.token=token;s.status='loading';s.date=day();s.parts=[];s.data=null;s.error=null;let releaseWaiting;s.waiting=new Promise(resolve=>{releaseWaiting=resolve});
    const now=day(),year=Number(now.slice(0,4)),past=new Date(now+'T12:00:00Z');past.setUTCDate(past.getUTCDate()-5);const ranges=[{p_from:past.toISOString().slice(0,10),p_to:(year+(window.__LTS_V412_PROJECTION?.model?5:1))+'-12-31'}];
    state.planningUI={status:'loading',date:now,data:null};
