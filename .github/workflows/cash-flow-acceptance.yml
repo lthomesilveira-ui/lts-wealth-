@@ -2,7 +2,7 @@ name: Cash flow scrolling and estimated outflows
 on:
   workflow_call:
   pull_request:
-    paths: ['releases/**', 'mobile/**', 'backend/**', '.github/scripts/lts_flow_scroll_estimate.cjs', '.github/scripts/lts_partial_home.cjs', '.github/scripts/lts_flow_forecast_*.sql', '.github/workflows/cash-flow-acceptance.yml', '.github/workflows/pages.yml']
+    paths: ['releases/**', 'mobile/**', 'backend/**', '.github/scripts/lts_flow_scroll_estimate.cjs', '.github/scripts/lts_partial_home.cjs', '.github/scripts/lts_partial_reports.cjs', '.github/scripts/lts_partial_projection.sql', '.github/scripts/lts_flow_forecast_*.sql', '.github/workflows/cash-flow-acceptance.yml', '.github/workflows/pages.yml']
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,7 @@ jobs:
       - run: |
           python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-flow-acceptance.log 2>&1 &
           LTS_RELEASE=$(node -p "require('./mobile/current.json').release") node .github/scripts/lts_v309_wait_http.cjs
+          node .github/scripts/lts_partial_reports.cjs
           node .github/scripts/lts_partial_home.cjs
           node .github/scripts/lts_flow_scroll_estimate.cjs
 
@@ -49,3 +50,14 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_flow_forecast_setup.sql
           sed '/^-- Apply before/,$d' backend/patches/20261207214000_lts_itemize_carried_forecasts.sql | psql -X -v ON_ERROR_STOP=1
           psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_flow_forecast_assert.sql
+      - name: Verify partial and reconciled projections
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: synthetic
+        run: |
+          {
+            sed -n '/^CREATE OR REPLACE FUNCTION/,/^\$function\$;/p' backend/patches/v269/lts_flow_card_completeness_v269.sql | sed 's/public.lts_flow_card_completeness_v269/pg_temp.previous_guard/'
+            sed -n '1,/^\$function\$;/p' backend/patches/20261209180500_partial_report_presentations.sql
+            cat .github/scripts/lts_partial_projection.sql
+          } | psql -X -v ON_ERROR_STOP=1
