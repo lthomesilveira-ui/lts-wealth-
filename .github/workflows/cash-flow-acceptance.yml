@@ -2,7 +2,7 @@ name: Cash flow scrolling and estimated outflows
 on:
   workflow_call:
   pull_request:
-    paths: ['releases/**', 'mobile/**', 'backend/**', '.github/scripts/lts_flow_scroll_estimate.cjs', '.github/scripts/lts_original_dashboard.cjs', '.github/scripts/lts_bank_projection.cjs', '.github/scripts/lts_partial_home.cjs', '.github/scripts/lts_partial_reports.cjs', '.github/scripts/lts_review_freshness.cjs', '.github/scripts/lts_partial_projection.sql', '.github/scripts/lts_partial_month.sql', '.github/scripts/lts_flow_forecast_*.sql', '.github/workflows/cash-flow-acceptance.yml', '.github/workflows/pages.yml']
+    paths: ['releases/**', 'mobile/**', 'backend/**', '.github/scripts/lts_flow_scroll_estimate.cjs', '.github/scripts/lts_original_dashboard.cjs', '.github/scripts/lts_projection_recovery.cjs', '.github/scripts/lts_bank_projection.cjs', '.github/scripts/lts_partial_home.cjs', '.github/scripts/lts_partial_reports.cjs', '.github/scripts/lts_review_freshness.cjs', '.github/scripts/lts_partial_projection.sql', '.github/scripts/lts_partial_month.sql', '.github/scripts/lts_flow_forecast_*.sql', '.github/workflows/cash-flow-acceptance.yml', '.github/workflows/pages.yml']
 permissions:
   contents: read
 jobs:

@@ -12,9 +12,12 @@ permissions:
   contents: read
 jobs:
   synthetic:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
     timeout-minutes: 35
     env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       LTS_RELEASE: v284
       LTS_LEDGER_QA_DIR: qa/v284-ledger
       LTS_BOOT_QA_DIR: qa/v284-boot
@@ -51,7 +54,6 @@ jobs:
           node .github/scripts/lts_projection_inherited_p12_contract_v1.cjs
           node .github/scripts/lts_projection_fullstack_fixture_contract_v1.cjs
       - run: npm install --no-save --package-lock=false playwright@1.58.2
-      - run: npx playwright install --with-deps chromium
       - name: Serve only local immutable repository assets
         run: python3 -m http.server 8788 --bind 127.0.0.1 > /tmp/v284-http.log 2>&1 &
       - name: Focused coverage message and retry at 320, 390, 768 and 1440px
