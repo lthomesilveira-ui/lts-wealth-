@@ -1,0 +1,6 @@
+{
+  "release": "v521",
+  "base_release": "v520",
+  "scope": "Restore the original dashboard projection and pre-V519 interface using V518 assets.",
+  "published_base_immutable": true
+}

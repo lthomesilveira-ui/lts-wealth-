@@ -1,7 +1,7 @@
 name: Documented C6 cycle calibration native QA
 on:
   pull_request:
-    paths: ['backend/tools/documented_cycle_calibration_v451/**','.github/workflows/documented-cycle-calibration-v451.yml']
+    paths: ['backend/patches/20261210002500_documented_weekend_card_cycle.sql','backend/tools/documented_cycle_calibration_v451/**','.github/workflows/documented-cycle-calibration-v451.yml']
 permissions:
   contents: read
 jobs:
@@ -31,3 +31,4 @@ jobs:
           python3 backend/tools/documented_cycle_calibration_v451/build.py
           git diff --exit-code -- backend/tools/documented_cycle_calibration_v451
           python3 backend/tools/documented_cycle_calibration_v451/test_native.py
+          python3 backend/tools/documented_cycle_calibration_v451/test_weekend.py
