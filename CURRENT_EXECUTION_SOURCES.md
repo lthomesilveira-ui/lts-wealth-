@@ -1,5 +1,7 @@
 # Current execution sources
 
+V520 restores the Dashboard order. Partial bank projections open inside the existing liquidity report.
+
 V519 displays dated bank projections on the Dashboard during incomplete C6 billing.
 
 V518 keeps bank processing separate from the classification queues and rechecks its source on return.

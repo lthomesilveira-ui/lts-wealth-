@@ -29,7 +29,7 @@ async function test(browser,width){
   await frame.waitForFunction(()=>window.__LTS_V178_REVIEW?.installed);
   await frame.waitForFunction(()=>window.__LTS_V178_STATE?.cash?.status==='ready');
   healthyCash=true;await home.getByRole('button',{name:'Atualizar saldos'}).click();
-  await home.getByText('Bradesco',{exact:true}).waitFor();
+  await home.getByRole('term').filter({hasText:/^Bradesco$/}).waitFor();
   assert.equal(await home.locator('dd').count(),3);
   assert.match(await home.locator('.cash-total').innerText(),/130,00/);
   assert.match(await home.locator('dd').first().innerText(),/30\/10.*10h00/);
@@ -42,7 +42,7 @@ async function test(browser,width){
   await frame.waitForFunction(()=>V==='Despesas');
   assert.equal(await home.isVisible(),false);
   const dash=frame.locator('#nav [data-v="Dashboard"]:visible,#dx1MobileNav [data-mobile-route="Dashboard"]:visible');
-  await dash.first().click();await home.getByText('Bradesco',{exact:true}).waitFor();
+  await dash.first().click();await home.getByRole('term').filter({hasText:/^Bradesco$/}).waitFor();
   const actions=frame.locator('#nav [data-v="Atualizações"]:visible,#dx1MobileNav [data-mobile-route="Atualizações"]:visible');
   await actions.first().click();
   for(const selector of ['#v181ReviewQueue','#v312CardReview','#v296IncomeQueue']){
@@ -50,7 +50,7 @@ async function test(browser,width){
   }
   assert.equal(await ui.locator('#v269-incomplete-panel').isVisible(),false);
   assert.equal(await home.isVisible(),false);
-  await dash.first().click();await home.getByText('Bradesco',{exact:true}).waitFor();
+  await dash.first().click();await home.getByRole('term').filter({hasText:/^Bradesco$/}).waitFor();
   complete=true;
   await frame.evaluate(async()=>{await S.rpc('lts_browser_product_v1');});
   await home.waitFor({state:'hidden'});await ui.locator('#app').waitFor({state:'visible'});
