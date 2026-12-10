@@ -37,7 +37,7 @@ async function run(browser,viewport,label){
   assert.match(await dialog.locator('tfoot').innerText(),/295,00/);
   const month=native.cards[0].cycles[1].month;
   await dialog.locator('[data-v226-family="aeternum"][data-v226-month="'+month+'"]').first().click();
-  dialog=frame.locator('#v226-detail');
+  dialog=frame.locator('#v226-detail').filter({has:frame.locator('[data-v226-item]')});
   await dialog.locator('[data-v226-item]').first().waitFor();
   assert.equal(await dialog.locator('[data-v226-item]').count(),5);
   assert.equal(await dialog.locator('.v226-projected-origin').count(),2);
