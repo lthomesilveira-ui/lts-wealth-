@@ -1,7 +1,7 @@
 name: V487 opening during an active refresh
 on:
   pull_request:
-    paths: ['backend/tools/pending_opening_v487/**','.github/workflows/v487-pending-opening.yml']
+    paths: ['backend/tools/pending_opening_v487/**','backend/tools/opening_timeout_recovery/**','.github/workflows/v487-pending-opening.yml']
 permissions:
   contents: read
 jobs:
@@ -29,3 +29,5 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - run: python3 backend/tools/pending_opening_v487/test_native.py
+      - name: Resume a mobile opening after a real database timeout
+        run: psql -X -f backend/tools/opening_timeout_recovery/test.sql
