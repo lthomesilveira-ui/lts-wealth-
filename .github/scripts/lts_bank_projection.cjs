@@ -8,6 +8,8 @@ const day='2026-10-30';
 const {empty}=require('./lts_v393_fixtures.cjs');
 async function test(browser,width,monthAvailable) {
  const {page,ctx,errors}=await setup(browser,width,844);
+ // The two-bank layout was retired after V520. Keep testing its immutable release.
+ await ctx.route('**/mobile/current.json', r => r.fulfill({json:{release:'v520',entry:'../releases/v520/app.html'}}));
  let complete=false,fail=false,reads=0;
  const flags=()=>({source_complete:complete,source_revision:complete?'closed':'open',source_epoch:complete?2:1,complete});
  await ctx.route('**/rpc/lts_browser_product_v1',r=>r.fulfill({json:{ok:true,mvp:product(),...flags()}}));

@@ -1,5 +1,7 @@
 # Current execution sources
 
+V521 restores the original open three-scenario chart. Verified weekend billing dates are reconciled at the source of the forecast.
+
 V520 restores the Dashboard order. Partial bank projections open inside the existing liquidity report.
 
 V519 displays dated bank projections on the Dashboard during incomplete C6 billing.
