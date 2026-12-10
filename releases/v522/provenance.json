@@ -1,0 +1,6 @@
+{
+  "release": "v522",
+  "base_release": "v521",
+  "scope": "Recover transient projection summary reads and align report readiness with the forecast.",
+  "published_base_immutable": true
+}

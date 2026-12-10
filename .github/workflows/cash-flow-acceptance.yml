@@ -25,6 +25,7 @@ jobs:
           python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-flow-acceptance.log 2>&1 &
           LTS_RELEASE=$(node -p "require('./mobile/current.json').release") node .github/scripts/lts_v309_wait_http.cjs
           node .github/scripts/lts_review_freshness.cjs
+          node .github/scripts/lts_projection_recovery.cjs
           node .github/scripts/lts_original_dashboard.cjs
           node .github/scripts/lts_bank_projection.cjs
           node .github/scripts/lts_partial_reports.cjs
