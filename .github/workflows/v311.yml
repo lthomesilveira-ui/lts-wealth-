@@ -1,7 +1,7 @@
 name: V311 complete Aeternum installment forecasts
 on:
   pull_request:
-    paths: ['backend/patches/v311/**', 'backend/qa/*v311*', 'backend/tools/build_card_forecast_patch_v311.py', '.github/scripts/card_forecast_v311_browser.cjs', '.github/workflows/v311.yml']
+    paths: ['backend/patches/v311/**', 'backend/qa/closing_cycle_installments.sql', 'backend/qa/continuous_billed_series.sql', 'supabase/migrations/20261210021000_preserve_continuous_billed_installment_series.sql', 'supabase/migrations/20261210020000_anchor_installments_to_statement_closing_cycle.sql', 'backend/qa/*v311*', 'backend/tools/build_card_forecast_patch_v311.py', '.github/scripts/card_forecast_v311_browser.cjs', '.github/workflows/v311.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +31,8 @@ jobs:
         with:
           node-version: '22'
       - run: python3 backend/qa/lts_v311_ci.py
+      - run: psql -X -v ON_ERROR_STOP=1 -f backend/qa/closing_cycle_installments.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f backend/qa/continuous_billed_series.sql
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
       - name: Serve unchanged interface
