@@ -13,7 +13,7 @@ DECLARE
      WHERE period->>'status'='awaiting_payment_evidence'
        AND NOT EXISTS (
          SELECT 1 FROM pending_payments_by_origin p
-         WHERE p.ref=ev->>'source_ref' AND p.day=ev->>'date'
+         WHERE p.ref=ev->>'source_ref' AND p.payment_date=ev->>'date'
            AND p.amount=(ev->>'amount')::numeric
        )
    ) THEN 'payment_review' ELSE 'reconciliation_review' END
@@ -21,7 +21,7 @@ DECLARE
  anchor text := $old$), items AS (
  SELECT jsonb_build_object('key',c.series_key$old$;
  with_payments text := $new$), pending_payments_by_origin AS MATERIALIZED (
- SELECT x->>'source_ref' ref,x->>'event_date' day,abs((x->>'signed_amount')::numeric) amount
+ SELECT x->>'source_ref' ref,x->>'event_date' as payment_date,abs((x->>'signed_amount')::numeric) amount
  FROM jsonb_array_elements(public.lts_pending_projections_v233(p_user_id)) x
  WHERE review_as_of=current_date AND x->>'source_ref' IS NOT NULL
 ), items AS (
