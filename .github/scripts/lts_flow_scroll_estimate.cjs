@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
+const {setTimeout:delay}=require('node:timers/promises');
 const {chromium,webkit}=require('playwright');
 const {setup}=require('./lts_v382_browser.cjs');
 const fixture=require('./lts_v379_fixtures.cjs');
@@ -49,8 +50,15 @@ async function run(browser,width){
   await frame.waitForFunction(()=>V==='Fluxo Diário'&&!!FLOWQ&&!FLOWLOADING);
   const row=ui.locator('#d-'+date), scroller=ui.getByRole('region',{name:'Dias do fluxo de caixa'});
   const rail=ui.getByRole('slider',{name:'Rolar dias do fluxo'});
-  await rail.waitFor();
-  const rect=await rail.boundingBox();
+  // The initial account refresh can replace the scroll rail between layout and measurement.
+  const deadline=Date.now()+5000;
+  let rect;
+  do {
+   await rail.waitFor({state:'visible',timeout:5000});
+   rect=await rail.boundingBox();
+   if(!rect)await delay(25);
+  } while(!rect&&Date.now()<deadline);
+  assert.ok(rect,'vertical rail must stay visible after refreshing the view');
   assert(rect.width>=10&&rect.height>65&&rect.y+rect.height<=769,'vertical rail visible within viewport '+JSON.stringify(rect));
   await rail.focus();await rail.press('End');await frame.waitForFunction(()=>{const s=document.querySelector('#flow-scroll-days');return s.scrollTop>0&&Math.abs(s.scrollHeight-s.clientHeight-s.scrollTop)<3;});
   await rail.press('Home');await frame.waitForFunction(()=>document.querySelector('#flow-scroll-days').scrollTop===0);
@@ -62,6 +70,7 @@ async function run(browser,width){
   }
   for(const bank of ['Consolidado','Bradesco','Itaú','C6']){
    if(bank!=='Consolidado')await ui.locator('[data-a="'+bank+'"]:visible').first().click();
+   await ui.locator('[data-a="'+bank+'"][aria-pressed="true"]:visible').first().waitFor();
    const cells=row.locator(':scope > .fx87-cell');
    const withMovement=bank==='Consolidado'||bank==='Bradesco';
    const values=(await cells.allInnerTexts()).map(s=>s.trim());
