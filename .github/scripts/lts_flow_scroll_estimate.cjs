@@ -72,6 +72,7 @@ async function run(browser,width){
    if(withMovement){
     assert.match(values[1],/150,00/);assert.match(values[3],/35,00/);assert.match(values[4],/115,00/);
    }
+   assert.equal(await row.locator(':scope > [title],.fx87-cell [title]').count(),0,bank+' closed explanations');
    const height=(await row.boundingBox()).height;
    await row.locator('.exp').click();const detail=ui.locator('#d-'+date+' + .fx89-details');
    await detail.waitFor();

@@ -1,0 +1,6 @@
+{
+  "release": "v524",
+  "base_release": "v523",
+  "scope": "Keep historical balance and brokerage explanations in expanded daily details.",
+  "published_base_immutable": true
+}
