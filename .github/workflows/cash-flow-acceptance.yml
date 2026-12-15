@@ -2,7 +2,7 @@ name: Cash flow scrolling and estimated outflows
 on:
   workflow_call:
   pull_request:
-    paths: ['releases/**', 'mobile/**', 'backend/**', '.github/scripts/lts_flow_scroll_estimate.cjs', '.github/scripts/lts_original_dashboard.cjs', '.github/scripts/lts_projection_recovery.cjs', '.github/scripts/lts_bank_projection.cjs', '.github/scripts/lts_partial_home.cjs', '.github/scripts/lts_partial_reports.cjs', '.github/scripts/lts_review_freshness.cjs', '.github/scripts/lts_partial_projection.sql', '.github/scripts/lts_partial_month.sql', '.github/scripts/lts_flow_forecast_*.sql', '.github/workflows/cash-flow-acceptance.yml', '.github/workflows/pages.yml']
+    paths: ['tests/daily-due-cash.sql', 'supabase/migrations/20261215184500_reconcile_daily_due_cash.sql', '.github/scripts/lts_flow_due.cjs', 'releases/**', 'mobile/**', 'backend/**', '.github/scripts/lts_flow_scroll_estimate.cjs', '.github/scripts/lts_original_dashboard.cjs', '.github/scripts/lts_projection_recovery.cjs', '.github/scripts/lts_bank_projection.cjs', '.github/scripts/lts_partial_home.cjs', '.github/scripts/lts_partial_reports.cjs', '.github/scripts/lts_review_freshness.cjs', '.github/scripts/lts_partial_projection.sql', '.github/scripts/lts_partial_month.sql', '.github/scripts/lts_flow_forecast_*.sql', '.github/workflows/cash-flow-acceptance.yml', '.github/workflows/pages.yml']
 permissions:
   contents: read
 jobs:
@@ -31,6 +31,7 @@ jobs:
           node .github/scripts/lts_partial_reports.cjs
           node .github/scripts/lts_partial_home.cjs
           node .github/scripts/lts_flow_scroll_estimate.cjs
+          node .github/scripts/lts_flow_due.cjs
 
   forecast-calculation:
     runs-on: ubuntu-24.04
@@ -54,6 +55,18 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_flow_forecast_setup.sql
           sed '/^-- Apply before/,$d' backend/patches/20261207214000_lts_itemize_carried_forecasts.sql | psql -X -v ON_ERROR_STOP=1
           psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_flow_forecast_assert.sql
+      - name: Check both directions of projected cash and next-day review
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: synthetic
+        run: |
+          source_sql=supabase/migrations/20261215184500_reconcile_daily_due_cash.sql
+          {
+            sed '/^CREATE OR REPLACE FUNCTION lts_cash_private_v505.with_due_cash/,$d' "$source_sql"
+            sed -n '/^CREATE OR REPLACE FUNCTION lts_cash_private_v505.projection_decisions/,/^\$decision\$;/p' "$source_sql"
+            cat tests/daily-due-cash.sql
+          } | psql -X -v ON_ERROR_STOP=1
       - name: Verify partial and reconciled projections
         env:
           PGHOST: localhost
