@@ -1,0 +1,6 @@
+{
+  "release": "v528",
+  "base_release": "v527",
+  "scope": "Keep open statement details readable at phone widths.",
+  "published_base_immutable": true
+}
