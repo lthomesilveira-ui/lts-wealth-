@@ -95,10 +95,14 @@ async function verify(browser,width){
     await row.waitFor();
     const amounts=()=>row.locator(':scope > .fx87-cell').allTextContents().then(x=>x.slice(1,5).map(cents));
     assert.deepEqual(await amounts(),[40000,18000,700,57300]);
+    await row.hover();
+    assert.equal(await row.getAttribute('title'),null);
+    assert.equal(await row.locator('.fx87-cell[title], .fx87-cell [title]').count(),0,'historic closed row has no explanatory tooltips');
     await row.locator('[data-d]').click();
     const details=app.locator('#d-'+date+' + .fx89-details');
     await details.getByText('Retorno da Conta Global',{exact:true}).waitFor();
     assert.equal(await details.getByText('Entre contas do consolidado',{exact:true}).count(),2);
+    await details.getByText('O saldo histórico foi reconstruído com as posições e os movimentos documentados.').waitFor();
     const evidence=details.locator('[data-history-bank="Bradesco"]');
     assert.equal(observationReads,0);
     await evidence.locator('summary').click();
