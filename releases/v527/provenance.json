@@ -1,0 +1,6 @@
+{
+  "release": "v527",
+  "base_release": "v526",
+  "scope": "Separate statement reminders from decisions and avoid merchant preselection for installment groups.",
+  "published_base_immutable": true
+}
