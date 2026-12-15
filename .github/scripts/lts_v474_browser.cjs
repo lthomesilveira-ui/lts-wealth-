@@ -25,7 +25,7 @@ async function verify(browser, width) {
     const empty={ok:true,rows:[],row_count:0,matched_count:0,offset:0,next_offset:null,additional_count:0};
     await s.ctx.route('**/rpc/lts_browser_income_review_queue_v296',r=>++incomeCalls===1
       ?r.fulfill({status:503,json:{message:'Test service unavailable'}}):r.fulfill({json:empty}));
-    await s.ctx.route('**/rpc/lts_browser_expense_review_queue_v229',r=>r.fulfill({json:empty}));
+    await s.ctx.route('**/rpc/lts_browser_expense_review_queue_v229',r=>r.fulfill({json:{...empty,from:r.request().postDataJSON().p_from,to:r.request().postDataJSON().p_to,pending_projections:[],decision_rows:[]}}));
     await s.page.goto(base+'/mobile/?source=home-screen',{waitUntil:'domcontentloaded'});
     await s.page.waitForFunction(()=>document.querySelector('#wealth')?.contentDocument
       ?.querySelector('#shell')?.contentDocument?.body?.dataset.ltsBootState==='ready');
@@ -46,7 +46,8 @@ async function verify(browser, width) {
     }
     await visibleVersion();
     await frame.waitForFunction(()=>window.__LTS_V296_CLASSIFICATIONS?.state?.data?.row_count===0
-      &&window.__LTS_V296_CLASSIFICATIONS.state.expense===0&&!window.__LTS_V296_CLASSIFICATIONS.state.error);
+      &&!window.__LTS_V296_CLASSIFICATIONS.state.error
+      &&(window.LTSDecisionList ? window.__LTS_V181_STATE.review.status==='ready'&&window.__LTS_V181_STATE.review.data.row_count===0&&window.LTSDecisionList().counts.expenses===0 : window.__LTS_V296_CLASSIFICATIONS.state.expense===0));
     assert.equal(incomeCalls,2,'one transient failure recovered without pressing retry');
     await frame.locator('#nav [data-v="Fluxo Diário"]:visible,#dx1MobileNav [data-mobile-route="Fluxo Diário"]:visible').click();
     await visibleVersion();
