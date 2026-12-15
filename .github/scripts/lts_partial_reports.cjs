@@ -6,6 +6,7 @@ const fixture = require('./lts_v379_fixtures.cjs');
 const {empty} = require('./lts_v393_fixtures.cjs');
 const base = process.env.LTS_BROWSER_BASE || 'http://127.0.0.1:8788';
 const day = '2026-10-30';
+const grouped=Number(require('../../mobile/current.json').release.slice(1))>=526;
 
 async function check(browser, width, complete) {
   const {page, ctx, errors} = await setup(browser, width, 850);
@@ -13,6 +14,7 @@ async function check(browser, width, complete) {
   const banks = [['341','Itaú',10],['237','Bradesco',20],['336','C6',30]].map(
     ([institution_code,institution,balance])=>({institution_code,institution,balance,as_of:'2026-10-29T10:00:00-03:00'}));
   let failedIncome = false;
+  if(grouped)await require('./lts_decisions.cjs').pendingExamples(ctx);
   const responses = new Set();
   for (const name of ['product_v1','flow_v242','expenses_v229','wealth_detail_v242','month_overview_v393','income_review_queue_v296','cash_today_v242']) {
     const rpc = 'lts_browser_'+name;
@@ -58,12 +60,27 @@ async function check(browser, width, complete) {
     await ui.locator('[data-a="Consolidado"]:visible').first().waitFor();
     await nav('Atualizações').click();
     const income=ui.locator('#v296IncomeQueue');
-    await income.getByText('Nenhuma receita sem classificação.').waitFor();
-    await ui.locator('#v181ReviewQueue').waitFor();
     const frame=page.frames().find(f=>f.url().includes('/releases/')&&f.url().includes('/index.html'));
+    if(grouped){
+      await ui.locator('.v526-box[data-section=decisions][open]').waitFor();
+      await ui.getByText('Despesa independente',{exact:true}).waitFor();
+      await ui.getByText('Compra independente',{exact:true}).waitFor();
+      await frame.waitForFunction(()=>window.__LTS_V296_CLASSIFICATIONS?.state?.data?.row_count===0);
+      assert(responses.has('income_review_queue_v296'));
+      assert.equal(await ui.locator('[data-income-retry]').count(),0);
+    }else{
+      await income.getByText('Nenhuma receita sem classificação.').waitFor();
+      await ui.locator('#v181ReviewQueue').waitFor();
+    }
     failedIncome=true;
     await frame.evaluate(()=>{window.__LTS_V227_TRANSPORT.invalidate(false);window.dispatchEvent(new Event('lts:income-classified'));});
-    await income.getByText('A lista ainda não está disponível.').waitFor();
+    if(grouped){
+      await ui.locator('[data-income-retry]').waitFor();
+      await ui.locator('[data-v526-partial="true"]').first().waitFor();
+      assert.equal(await ui.getByText('Nada para você resolver').isVisible(),false);
+      assert(await ui.getByText('Despesa independente',{exact:true}).isVisible());
+      assert(await ui.getByText('Compra independente',{exact:true}).isVisible());
+    }else await income.getByText('A lista ainda não está disponível.').waitFor();
     assert.equal(await income.getByText('Nenhuma receita sem classificação.').count(),0);
     assert.deepEqual(errors,[]);
     assert(responses.has('flow_v242')&&responses.has('expenses_v229')&&responses.has('wealth_detail_v242'));

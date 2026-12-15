@@ -1,5 +1,7 @@
 # Current execution sources
 
+V526 groups verified card installments before pagination, preserves per-installment exceptions and shares one actionable list between navigation and Updates. The four sections keep bank status, follow-up items and history accessible. Daily Flow retains V525.
+
 V525 counts scheduled credits and debits in daily projected cash until matched. The same outstanding occurrence becomes a review in Central on the following day.
 
 V524 also keeps historical balance and brokerage explanations inside expanded rows.

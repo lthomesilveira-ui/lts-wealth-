@@ -1,0 +1,6 @@
+{
+  "release": "v526",
+  "base_release": "v525",
+  "scope": "Review one verified purchase at a time and isolate updates by source.",
+  "published_base_immutable": true
+}
