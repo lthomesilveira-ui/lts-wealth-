@@ -10,9 +10,9 @@ const previous = process.env.LTS_CONTROL_RELEASE || 'v525';
 const sections = ['decisions','tracking','banks','history'];
 const labels = ['Precisa de você','Em acompanhamento','Status dos bancos','Histórico e ferramentas'];
 
-async function quietPlanning(ctx) {
+async function quietPlanning(ctx,top_actions=[]) {
   const mvp = fixtures.product();
-  mvp.dashboard_cockpit.work = {actionable_count:0, top_actions:[]};
+  mvp.dashboard_cockpit.work = {actionable_count:top_actions.length,top_actions};
   await ctx.route('**/rpc/lts_browser_product_v1', r=>r.fulfill({json:{ok:true,mvp}}));
   await ctx.route('**/rpc/lts_browser_dashboard_cockpit_v1', r=>r.fulfill({json:mvp.dashboard_cockpit}));
   await ctx.route('**/rpc/lts_browser_recurring_future_gap_audit_v*', r=>r.fulfill({json:{horizon_checks:[],items:[]}}));
@@ -130,7 +130,10 @@ async function run(browser,width,height,target,baseline) {
   let failing='card';
   const banks=[['341','Itaú',1000],['237','Bradesco',0],['336','C6',0]].map(([institution_code,institution,balance])=>
     ({institution_code,institution,balance,source_id:'example-'+institution_code,as_of:'2026-10-29T08:00:00-03:00'}));
-  await quietPlanning(ctx);
+  // A historical statement reminder does not represent a decision, even if the
+  // older dashboard counted it as an action. Keep it present through the empty state.
+  await quietPlanning(ctx,[{action_key:'statement-example',type:'maintenance_request',
+    title:'Extrato C6',detail:'Enviar o extrato para atualizar o histórico.'}]);
   await ctx.route('**/rpc/lts_browser_cash_today_v242', r=>r.fulfill({json:{status:'complete',as_of:'2026-10-30',version:'cash-today-v179-current-canonical',cash:1000,d0:200,brokerage_available:300,available_total:1500,day:Object.fromEntries(banks.map(b=>[b.institution,{balance:b.balance}])),bank_positions:banks}}));
   for(const [queue,version] of [['card',312],['income',296],['expense',229]]) {
     await ctx.route('**/rpc/lts_browser_'+queue+'_review_queue_v'+version, async route=>{
@@ -203,6 +206,7 @@ async function run(browser,width,height,target,baseline) {
     assert.equal(observed.card,prior.card+1);
     await sync();
     await checkCount(frame,4);
+    assert.equal(await frame.locator('[data-section=decisions]').getByText(/Extrato C6/i).count(),0);
     assert.equal(await frame.locator('[data-v181-review-key="leg-A"]').count(),0,'the same installment in Expenses is not a second decision');
     const twins=frame.locator('.lts-card-review-row').filter({hasText:sale.description});
     assert.equal(await twins.count(),2,'same merchant, amount and date with distinct purchase keys');
@@ -226,6 +230,8 @@ async function run(browser,width,height,target,baseline) {
     assert.match(tools,/busca|pesquisar/i);
     assert.match(tools,/lançar em texto|lançamento em texto/i);
     assert.match(tools,/extrato/i);
+    const upload=frame.locator('[data-section=history]').getByRole('button',{name:/^Enviar extrato(?: bancário)?$/i}).first();
+    assert(await upload.isVisible() && await upload.isEnabled(),'the statement upload remains accessible in History');
     assert.match(tools,/resolvid/i);
     await frame.locator('#v526Resolved summary').click();
     await frame.locator('#v526Resolved').getByText('Compra já classificada').waitFor();
