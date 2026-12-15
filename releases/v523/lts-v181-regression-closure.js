@@ -142,7 +142,11 @@
     if(!e||e.bank_confirmed||e.is_suppressed||e.excluded||!e.source_ref||!e.account||!e.event_date||e.signed_amount==null)return false;
     const decision=e.requires_user_decision===true||e.match_status==='ambiguous';
     const documented=['documented_scheduled','documented_expected','documented_open'].includes(e.confidence)||e.source==='card_invoice';
-    if(!decision&&!(documented&&e.event_date<today()))return false;
+    if(!decision){
+     if(!documented||e.event_date>=today())return false;
+     const positionDay=window.__LTS_V225?.positionDayForBank?.(e.account);
+     if(!positionDay||positionDay<=e.event_date)return false;
+    }
     const key=JSON.stringify([e.financial_event_id||e.source_ref,e.event_date,e.account]);
     if(seen.has(key))return false;
     seen.add(key);return true;

@@ -37,10 +37,10 @@ async function run(browser,width){
  const h=await setup(browser,width,768,date+'T13:00:00Z');let posted=false;
  try{
   await h.ctx.route('**/rpc/lts_browser_flow_v242',route=>route.fulfill({json:report(route.request().postDataJSON(),posted)}));
-  const decision={event_date:due,signed_amount:-42,account:'Itaú',source:'current_event',source_ref:'review-one',confidence:'documented_expected',description:'Parcela de exemplo'};
+  const decision={event_date:due,signed_amount:-42,account:'Itaú',source:'current_event',source_ref:'review-one',confidence:'documented_expected',match_status:'ambiguous',description:'Parcela de exemplo'};
   await h.ctx.route('**/rpc/lts_browser_expense_review_queue_v229',route=>{
    const args=route.request().postDataJSON();
-   return route.fulfill({json:{ok:true,from:args.p_from,to:args.p_to,offset:0,row_count:0,matched_count:0,rows:[],pending_projections:[decision,decision,{...decision,description:'Estimativa automática',confidence:'legacy_projection_adjusted',source_ref:'sample-estimate'}]}});
+   return route.fulfill({json:{ok:true,from:args.p_from,to:args.p_to,offset:0,row_count:0,matched_count:0,rows:[],pending_projections:[decision,decision,{...decision,description:'Estimativa automática',confidence:'legacy_projection_adjusted',match_status:null,source_ref:'sample-estimate'}]}});
   });
   await h.page.goto((process.env.LTS_BROWSER_BASE||'http://127.0.0.1:8788')+'/releases/'+release+'/app.html');
   const ui=h.page.frameLocator('#shell');

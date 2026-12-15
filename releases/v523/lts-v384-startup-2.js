@@ -150,6 +150,12 @@
       const rows=freshness.rows(state.status,state.observations,Date.now(),codes);
       return rows.map(row=>{const ambiguous=rows.filter(r=>r.code===row.code).length!==1;return {...row,ambiguousConnections:ambiguous,position:ambiguous?null:positions.find(p=>p.code===row.code)||null};});
     }
+    state.positionDayForBank=bank=>{
+      const row=freshnessRows().find(row=>row.name===bank);
+      const time=row?.position?.time;
+      if(row?.failed||row?.ambiguousConnections||!Number.isFinite(time))return null;
+      return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(time));
+    };
     function bankRows() {
       return freshnessRows().map(bank=>'<div class="v225-bank"><b>'+esc(bank.name)+'</b><span>'+esc(bank.failed?'Não foi possível atualizar. Tente novamente.':bank.label)+'</span><span style="grid-column:1/-1">Saldo informado pelo banco em <time>'+esc(bank.position?.label||'data indisponível')+'</time><br>Dados recebidos no Wealth em <time>'+esc(bank.received)+'</time><br>Conexão atualizada em <time>'+esc(bank.origin)+'</time><br><small>O horário da conexão pode ser diferente do horário do saldo.</small></span></div>').join('');
     }
