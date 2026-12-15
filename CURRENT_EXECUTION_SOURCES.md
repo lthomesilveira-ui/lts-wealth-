@@ -1,5 +1,7 @@
 # Current execution sources
 
+V523 keeps the daily cash-flow rows numeric. Expand a date to see bank movements, forecasts and balance differences. Updates contains bank reference dates and payment decisions.
+
 V522 reads the guarded projection summary independently of heavy report traffic and recovers interrupted reads. Dashboard readiness includes the projection.
 
 V521 restores the original open three-scenario chart. Verified weekend billing dates are reconciled at the source of the forecast.
