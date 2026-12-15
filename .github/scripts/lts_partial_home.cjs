@@ -11,6 +11,7 @@ const banks = [['341','Itaú',100],['237','Bradesco',25],['336','C6',5]].map(
 async function test(browser,width){
  const {page,ctx,errors}=await setup(browser,width,844);
  let complete=false, healthyCash=false;
+ if(Number(release.slice(1))>=526)await require('./lts_decisions.cjs').pendingExamples(ctx);
  await ctx.route('**/rpc/lts_browser_product_v1',r=>r.fulfill({json:{
   ok:true,mvp:product(),complete,source_complete:complete,source_revision:complete?'complete':'partial',source_epoch:complete?2:1
  }}));
@@ -45,7 +46,14 @@ async function test(browser,width){
   await dash.first().click();await home.getByRole('term').filter({hasText:/^Bradesco$/}).waitFor();
   const actions=frame.locator('#nav [data-v="Atualizações"]:visible,#dx1MobileNav [data-mobile-route="Atualizações"]:visible');
   await actions.first().click();
-  for(const selector of ['#v181ReviewQueue','#v312CardReview','#v296IncomeQueue']){
+  if(Number(release.slice(1))>=526){
+   await ui.locator('.v526-box[data-section=decisions][open]').waitFor();
+   await ui.locator('[data-v526-count]').waitFor();
+   for(const text of ['Receita independente','Compra independente','Despesa independente']){
+    await ui.locator('.v526-box[data-section=decisions]').getByText(text,{exact:true}).waitFor();
+   }
+   assert.equal(await ui.locator('[data-income-retry],[data-v312-retry],[data-v181-review-retry]').count(),0);
+  }else for(const selector of ['#v181ReviewQueue','#v312CardReview','#v296IncomeQueue']){
    await ui.locator(selector).waitFor({state:'visible'});
   }
   assert.equal(await ui.locator('#v269-incomplete-panel').isVisible(),false);

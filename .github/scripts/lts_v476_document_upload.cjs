@@ -55,6 +55,12 @@ async function verify(browser, width) {
     await session.page.locator('#wealth').waitFor({state:'visible'});
     await frame.waitForFunction(() => window.__LTS_V407_DOCUMENTS?.installed && D && !N.classList.contains('hidden'));
     await frame.locator('[data-mobile-route="Atualizações"]:visible,#nav [data-v="Atualizações"]:visible').first().click();
+    if (Number(release.slice(1)) >= 526) {
+      const history = frame.locator('details[data-section="history"]');
+      assert.equal(await history.evaluate(node => node.open), false);
+      await history.locator(':scope > summary').click();
+      await history.locator('#v407Documents').waitFor({state:'visible'});
+    }
     const disclosure = frame.getByText('Enviar e consultar documentos',{exact:true});
     const form = frame.locator('.v476-upload');
     assert.equal(await form.isHidden(),true);
