@@ -1,5 +1,7 @@
 # Current execution sources
 
+V528 keeps the issuer, amount and action readable on mobile when expanding the follow-up section.
+
 V527 keeps optional statement uploads under History, gives recurring checks priority in Updates and requires an explicit choice for a new installment series.
 
 V526 groups verified card installments before pagination, preserves per-installment exceptions and shares one actionable list between navigation and Updates. The four sections keep bank status, follow-up items and history accessible. Daily Flow retains V525.

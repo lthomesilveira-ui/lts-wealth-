@@ -134,6 +134,11 @@ async function run(browser,width,height,target,baseline) {
   // older dashboard counted it as an action. Keep it present through the empty state.
   await quietPlanning(ctx,[{action_key:'statement-example',type:'maintenance_request',
     title:'Extrato C6',detail:'Enviar o extrato para atualizar o histórico.'}]);
+  const cycles=fixtures.cards();
+  cycles.cards=['aeternum','bradesco_prime','c6','itau_mastercard'].map((family,i)=>({
+    ...cycles.cards[0],family,cycles:[{...cycles.cards[0].cycles[0],amount:12345.67+i}]}));
+  cycles.active_billing_accounts=cycles.cards.length;
+  await ctx.route('**/rpc/lts_browser_card_cycles_*',r=>r.fulfill({json:cycles}));
   await ctx.route('**/rpc/lts_browser_cash_today_v242', r=>r.fulfill({json:{status:'complete',as_of:'2026-10-30',version:'cash-today-v179-current-canonical',cash:1000,d0:200,brokerage_available:300,available_total:1500,day:Object.fromEntries(banks.map(b=>[b.institution,{balance:b.balance}])),bank_positions:banks}}));
   for(const [queue,version] of [['card',312],['income',296],['expense',229]]) {
     await ctx.route('**/rpc/lts_browser_'+queue+'_review_queue_v'+version, async route=>{
@@ -226,6 +231,12 @@ async function run(browser,width,height,target,baseline) {
     await toggle('decisions');await scan(frame,page,width,'closed');
     for(const id of sections)await toggle(id);
     await scan(frame,page,width,'expanded');
+    const tracking=frame.locator('.v526-box[data-section=tracking] .v526-action');
+    await tracking.first().waitFor({timeout:6000});
+    const sizes=await tracking.evaluateAll(rows=>rows.map(r=>({label:r.querySelector('div').clientWidth,height:r.clientHeight,button:r.querySelector('button').clientWidth})));
+    assert.equal(sizes.length,4,JSON.stringify(sizes));
+    assert(sizes.every(s=>s.label>130&&s.height<300&&(width>640||s.button>200)),JSON.stringify(sizes));
+    console.log('Follow-up widths',width,JSON.stringify(sizes));
     const tools=await frame.locator('.v526-box[data-section=history]').innerText();
     assert.match(tools,/busca|pesquisar/i);
     assert.match(tools,/lançar em texto|lançamento em texto/i);
