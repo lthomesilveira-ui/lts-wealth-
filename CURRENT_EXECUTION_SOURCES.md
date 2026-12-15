@@ -1,5 +1,7 @@
 # Current execution sources
 
+V525 counts scheduled credits and debits in daily projected cash until matched. The same outstanding occurrence becomes a review in Central on the following day.
+
 V524 also keeps historical balance and brokerage explanations inside expanded rows.
 
 V523 keeps the daily cash-flow rows numeric. Expand a date to see bank movements, forecasts and balance differences. Updates contains bank reference dates and payment decisions.

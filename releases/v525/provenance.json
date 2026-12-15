@@ -1,0 +1,6 @@
+{
+  "release": "v525",
+  "base_release": "v524",
+  "scope": "Reconcile due forecasts, preserve posted balances and review outstanding occurrences from the following day.",
+  "published_base_immutable": true
+}
