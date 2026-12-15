@@ -1,0 +1,6 @@
+{
+  "release": "v523",
+  "base_release": "v522",
+  "scope": "Show cash-flow evidence in expanded details and route payment decisions once.",
+  "published_base_immutable": true
+}

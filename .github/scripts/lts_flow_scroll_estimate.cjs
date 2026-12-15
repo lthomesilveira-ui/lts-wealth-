@@ -3,8 +3,8 @@ const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
 const {setup}=require('./lts_v382_browser.cjs');
 const fixture=require('./lts_v379_fixtures.cjs');
-const release=require('../../mobile/current.json').release;
-const date='2026-10-31', due='2026-10-30';
+const release=process.env.LTS_FLOW_RELEASE||require('../../mobile/current.json').release;
+const date='2026-12-15', due='2026-12-14';
 const isoDay=offset=>new Date(Date.parse(date+'T12:00:00Z')+offset*86400000).toISOString().slice(0,10);
 
 function report(args,posted){
@@ -22,21 +22,27 @@ function report(args,posted){
  if(!posted){
   const d=rows[0],version='observed-position-not-reconciled-ledger-v1';
   Object.assign(d,{movements_complete:false,pending_position_coverage:25,
-   cash_position_guard:{version,as_of:date,position_delta:-25,previous_columns:{entradas:0,saidas:10},known_day_summary:{events:1}}});
+   cash_position_guard:{version,as_of:date,position_delta:-25.07,previous_columns:{entradas:0,saidas:10},known_day_summary:{events:1}}});
   Object.assign(d.Consolidado,{known_movements_net:-10});
-  Object.assign(d.Bradesco,{movements_complete:false,known_movements_net:-10,pending_position_coverage:25,cash_position_guard:{version,position_delta:-25,unexplained_balance_difference:-25}});
+  Object.assign(d.Bradesco,{movements_complete:false,known_movements_net:-10,pending_position_coverage:25,cash_position_guard:{version,position_delta:-25.07,unexplained_balance_difference:-25.07}});
   Object.assign(d.fix86_columns,{entradas:null,saidas:null,entradas_operacionais:null,saidas_operacionais:null});
  }
- data.flow.current_future={...data.flow.current_future,days:rows,events:[movement,...rows.map((d,i)=>({event_date:d.date,account:'Bradesco',source:'current_event',source_ref:'other-'+i,description:'Despesa de teste',signed_amount:i===0?-10:-1}))]};
- data.flow.historical={...data.flow.historical,days:[],events:[]};
- data.flow.observed_bank_movements={pending_projections:posted?[]:[obligation]};
+
+ data.flow.current_future={...data.flow.current_future,days:rows,events:[movement,...rows.map((d,i)=>({event_date:d.date,account:'Bradesco',source:'open_finance',bank_confirmed:true,source_ref:'other-'+i,description:'Despesa de teste',signed_amount:i===0?-10:-1}))]};
+ data.flow.historical={...data.flow.historical,days:[{...rows[0],date:due,is_today:false,historical:true}],events:[]};
+ data.flow.observed_bank_movements={pending_projections:[{...obligation,account:'Itaú',description:'Parcela de exemplo',signed_amount:-42,source_ref:'review-one'},...(posted?[]:[obligation])]};
  return data;
 }
 async function run(browser,width){
  const h=await setup(browser,width,768,date+'T13:00:00Z');let posted=false;
  try{
   await h.ctx.route('**/rpc/lts_browser_flow_v242',route=>route.fulfill({json:report(route.request().postDataJSON(),posted)}));
-  await h.page.goto('http://127.0.0.1:8788/releases/'+release+'/app.html');
+  const decision={event_date:due,signed_amount:-42,account:'Itaú',source:'current_event',source_ref:'review-one',confidence:'documented_expected',match_status:'ambiguous',description:'Parcela de exemplo'};
+  await h.ctx.route('**/rpc/lts_browser_expense_review_queue_v229',route=>{
+   const args=route.request().postDataJSON();
+   return route.fulfill({json:{ok:true,from:args.p_from,to:args.p_to,offset:0,row_count:0,matched_count:0,rows:[],pending_projections:[decision,decision,{...decision,description:'Estimativa automática',confidence:'legacy_projection_adjusted',match_status:null,source_ref:'sample-estimate'}]}});
+  });
+  await h.page.goto((process.env.LTS_BROWSER_BASE||'http://127.0.0.1:8788')+'/releases/'+release+'/app.html');
   const ui=h.page.frameLocator('#shell');
   await ui.locator('#nav [data-v="Fluxo Diário"]:visible,#dx1MobileNav [data-mobile-route="Fluxo Diário"]:visible').first().click();
   const frame=h.page.frames().find(f=>f.url().includes('/'+release+'/index.html'));
@@ -54,19 +60,46 @@ async function run(browser,width){
    await frame.waitForFunction(()=>document.querySelector('#flow-scroll-days').scrollLeft>0);
    await horizontal.press('Home');
   }
-  for(const bank of ['Consolidado','Bradesco']){
-   if(bank!=='Consolidado')await ui.locator('[data-a="Bradesco"]:visible').first().click();
+  for(const bank of ['Consolidado','Bradesco','Itaú','C6']){
+   if(bank!=='Consolidado')await ui.locator('[data-a="'+bank+'"]:visible').first().click();
    const cells=row.locator(':scope > .fx87-cell');
-   assert.match(await cells.nth(1).innerText(),/150,00/);assert.match(await cells.nth(3).innerText(),/35,00/);
-   assert.match(await cells.nth(3).innerText(),/25,00 estimados/);assert.match(await cells.nth(4).innerText(),/115,00/);
-   assert.doesNotMatch(await row.innerText(),/Parcela do contrato|Diferença de posição/);
+   const withMovement=bank==='Consolidado'||bank==='Bradesco';
+   const values=(await cells.allInnerTexts()).map(s=>s.trim());
+   const numberOnly=/^(?:[−+-]?\s*R\$\s*[\d.]+,\d\d|—)$/;
+   for(const value of values.slice(1))assert.match(value.trim(),numberOnly,bank+' closed cell');
+   assert.match(values[0].replace(/\s/g,''),/^\+15\/12(?:\/2026)?$/);
+   assert.doesNotMatch(await row.innerText(),/Identificadas|estimad|Diferença|atras|posição|conferir/i);
+   if(withMovement){
+    assert.match(values[1],/150,00/);assert.match(values[3],/35,00/);assert.match(values[4],/115,00/);
+   }
+   const height=(await row.boundingBox()).height;
    await row.locator('.exp').click();const detail=ui.locator('#d-'+date+' + .fx89-details');
-   assert.equal(await detail.getByText('Parcela do contrato de teste',{exact:true}).count(),1);assert.match(await detail.innerText(),/Estimada · vencimento 30\/10\/2026/);
+   await detail.waitFor();
+   if(withMovement){
+    assert.equal(await detail.getByText('Parcela do contrato de teste',{exact:true}).count(),1);
+    assert.match(await detail.innerText(),/Estimada · vencimento 14\/12\/2026/);
+    assert.match(await detail.innerText(),/Registrado pelo banco/);
+    assert.match(await detail.innerText(),/Saídas ainda previstas[\s\S]*25,00/);
+    assert.match(await detail.innerText(),/diferença entre o saldo e os movimentos[\s\S]*0,07/i);
+   }else assert.doesNotMatch(await detail.innerText(),/Parcela do contrato|0,07|25,00/);
+   assert.deepEqual((await cells.allInnerTexts()).map(s=>s.trim()),[values[0].replace('+','−'),...values.slice(1)]);
+   assert.ok(Math.abs((await row.boundingBox()).height-height)<2);
    await row.locator('.exp').click();assert.equal(await detail.count(),0);
   }
-  posted=true;await frame.evaluate(()=>loadFlowRange('2026-10-29','2026-12-28'));await frame.waitForFunction(()=>!FLOWLOADING&&FLOWQ?.from==='2026-10-29');
+  await ui.locator('[data-a="Consolidado"]:visible').first().click();
+  posted=true;await frame.evaluate(()=>loadFlowRange('2026-12-13','2026-12-28'));await frame.waitForFunction(()=>!FLOWLOADING&&FLOWQ?.from==='2026-12-13');
   assert.doesNotMatch(await row.innerText(),/estimados/);assert.match(await row.locator(':scope > .fx87-cell').nth(3).innerText(),/35,00/);
+  await ui.locator('#nav [data-v="Atualizações"]:visible,#dx1MobileNav [data-mobile-route="Atualizações"]:visible').first().click();
+  const review=ui.locator('.v181-pending-projections');
+  await review.getByText('Parcela de exemplo',{exact:true}).waitFor();
+  assert.equal(await ui.getByText('Parcela de exemplo',{exact:true}).count(),1);
+  assert.doesNotMatch(await review.innerText(),/Estimativa automática/);
+  assert.match(await review.innerText(),/14\/12[\s\S]*Itaú/);
+  assert.match(await review.innerText(),/42,00/);assert.match(await review.innerText(),/Confirme se fez o pagamento/);
+  await review.getByRole('button',{name:'Ver detalhe no fluxo'}).click();
+  await frame.waitForFunction(day=>V==='Fluxo Diário'&&ACC==='Itaú'&&EXP.has(day),due);
+  await ui.locator('#d-'+due+' + .fx89-details').getByText('Parcela de exemplo',{exact:false}).first().waitFor();
   assert.deepEqual(h.errors,[]);
  }finally{await h.ctx.close();}
 }
-(async()=>{for(const engine of [chromium,webkit]){const browser=await engine.launch();try{for(const w of [393,1024,1366])await run(browser,w);}finally{await browser.close();}}})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{for(const engine of (process.env.LTS_ENGINE?[{chromium,webkit}[process.env.LTS_ENGINE]]:[chromium,webkit])){const browser=await engine.launch(engine===chromium&&process.env.LTS_TEST_CHROMIUM?{executablePath:process.env.LTS_TEST_CHROMIUM}:{});try{for(const w of [393,1024,1366]){await run(browser,w);console.log(engine.name(),w,'passed');}}finally{await browser.close();}}})().catch(e=>{console.error(e);process.exitCode=1;});
