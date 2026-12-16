@@ -45,6 +45,12 @@ async function verify(browser, width) {
     assert(frame);
     const open = frame.getByRole('button', {name:'Alterar senha', exact:true});
     const dialog = frame.getByRole('dialog', {name:'Alterar senha'});
+    // The data-ready flag can precede the first paint of the authenticated sidebar.
+    // Check the same visible target once the normal launcher has handed off to the app.
+    await frame.locator('body.v165-authenticated #accountPasswordOpen').waitFor({state:'visible',timeout:5000});
+    await page.locator('#openingStatus').waitFor({state:'hidden',timeout:5000});
+    await frame.waitForFunction(() => innerWidth < 901 ||
+      getComputedStyle(document.querySelector('.hdr')).position === 'fixed', null, {timeout:5000});
     assert(await open.isVisible());
     assert(await open.evaluate(el => {
       const box = el.getBoundingClientRect();
