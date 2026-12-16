@@ -24,7 +24,7 @@ async function verify(path,expected){
   for(const[name,expected]of Object.entries(files))entries.push([root+name,expected]);
  }
  assert.deepEqual(JSON.parse(fs.readFileSync('mobile/current.json')),{release:current,entry:'../releases/'+current+'/app.html'});
- for(const path of ['mobile/current.json','mobile/index.html','mobile/launcher.js','mobile/manifest.webmanifest','mobile/icon.svg','mobile/apple-touch-icon.png'])entries.push([path,sha(fs.readFileSync(path))]);
+ for(const path of ['mobile/current.json','mobile/wealth-sw.js','mobile/index.html','mobile/launcher.js','mobile/manifest.webmanifest','mobile/icon.svg','mobile/apple-touch-icon.png'])entries.push([path,sha(fs.readFileSync(path))]);
  const assets=[];for(let offset=0;offset<entries.length;offset+=6)assets.push(...await Promise.all(entries.slice(offset,offset+6).map(([path,expected])=>verify(path,expected))));
  assert.equal(assets.length,entries.length);assert.equal(new Set(assets.map(x=>x.path)).size,entries.length);
  fs.writeFileSync(current+'-published-verification.json',JSON.stringify({pass:true,head:process.env.GITHUB_SHA,ui:current,url:origin+'mobile/',assets,private_session:false,physical_iphone:false},null,2));

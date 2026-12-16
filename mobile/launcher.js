@@ -88,6 +88,6 @@
  button.addEventListener('click',open);
  window.addEventListener('offline',connectionOnly);window.addEventListener('online',connection);
  connectionOnly();
- if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)open();
+ if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||new URL(location.href).searchParams.get('chat')==='1')open();
  else if(navigator.onLine!==false)currentRelease().catch(()=>{});
 })();
