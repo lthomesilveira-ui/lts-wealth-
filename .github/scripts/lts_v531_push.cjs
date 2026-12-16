@@ -256,8 +256,9 @@ async function main(){
   let browser;
   try{
     browser=await chromium.launch({executablePath:process.env.CHROME_PATH||(fs.existsSync(path.join(root,'chrome-test'))?path.join(root,'chrome-test'):undefined),
-      args:['--no-sandbox','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
-      proxy:{server:'http://127.0.0.1:1',bypass:'127.0.0.1'}});
+      // Only the loopback origin is served. build() intercepts all other requests
+      // and the resolver blocks outbound DNS even in a service worker.
+      args:['--no-sandbox','--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
     await check('registration, warm and cold push, reentry and revocation',browser,origin,{prefix:'/lts-wealth-'},runWebPush);
     await check('denied permission',browser,origin,{width:390,permit:false},async h=>{
       const app=await launch(h,h.scope+'?chat=1');await ready(h,app,true);await app.button.click();
