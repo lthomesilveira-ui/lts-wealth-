@@ -1,5 +1,7 @@
 # Current execution sources
 
+V530 updates how the chat saves review decisions and suggests classifications for installment purchases.
+
 V529 adds a private chat for review decisions and opt-in mobile notifications. It preserves the existing queues and keeps financial details off the lock screen.
 
 V528 keeps the issuer, amount and action readable on mobile when expanding the follow-up section.

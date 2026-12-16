@@ -1,0 +1,86 @@
+#wealthChatOpen {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  flex:none;min-height:40px;padding:5px 10px;color:#fff;background:#24486b;
+  border:1px solid #62809e;border-radius:11px;font:600 13px/1.2 system-ui,sans-serif;
+  cursor:pointer;white-space:nowrap;
+}
+#wealthChatOpen svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+@media(min-width:901px){
+  #wealthChatOpen{width:100%;order:1;margin-top:10px}
+}
+@media(max-width:900px){
+  body.v165-authenticated .hdr .top{gap:5px}
+  #wealthChatOpen{margin-left:auto;min-height:40px;padding:6px}
+  body.v165-authenticated .hdr .top #wealthChatOpen + #logout{margin-left:0;min-width:36px;padding:5px}
+}
+@media(max-width:400px){
+  body.v165-authenticated .hdr .top #accountPasswordOpen{padding:4px;font-size:11px}
+  body.v165-authenticated .hdr .top .brand{gap:6px}
+}
+@media(max-width:360px){
+  body.v165-authenticated .hdr .top .brand .logo{display:none}
+  #wealthChatOpen svg{display:none}
+}
+body:has(#wealthChat[open]){overflow:hidden}
+#wealthChat {
+  --ink-chat:#142e4c;--accent-chat:#164779;
+  margin:auto;padding:0;border:none;background:#f4f7fa;
+  width:min(490px,100%);height:min(790px,94vh);height:min(790px,94dvh);max-width:100%;max-height:100%;
+  overflow:hidden;border-radius:22px;box-shadow:0 20px 64px #09203f35;
+  color:var(--ink-chat);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+#wealthChat::backdrop{background:rgb(7 25 47 / 56%)}
+#wealthChat[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+#wealthChat *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+#wealthChat button{
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 13px;
+  min-height:44px;border-radius:12px;background:#fff;border:1px solid #cbd8e4;
+  color:var(--accent-chat);font-family:inherit;line-height:1.3;font-weight:600;font-size:14px
+}
+#wealthChat button:disabled{opacity:.58;cursor:default}
+#wealthChat :focus-visible,#wealthChatOpen:focus-visible{outline:3px solid #69a4e9;outline-offset:1px}
+#wealthChat .wc-bar{display:flex;align-items:center;gap:5px;background:#102a47;color:#fff;padding:13px 13px 13px 18px}
+#wealthChat .wc-bar h2{color:inherit;letter-spacing:-.02em;font-size:19px;margin:0;line-height:1.2}
+#wealthChat .wc-bar span{font-size:12px;color:#c8d6e6}
+#wealthChat .wc-bar button{color:#f9fbff;background:transparent;border:0;padding:7px;min-width:44px;font-size:13px}
+#wealthChat button.wc-close{font-size:27px;line-height:1;font-weight:400}
+#wealthChat .wc-notice{background:#fff;padding:9px 16px;border-bottom:1px solid #dce5ee}
+#wealthChat .wc-notice button{width:100%;color:#134975;background:#eef6ff;border-color:#c7dbed}
+#wealthChat .wc-notice button[data-enabled=true]{color:#205a41;background:#f0f9f4;border-color:#b8d9c6}
+#wealthChat .wc-log{overflow:auto;overscroll-behavior:contain;min-height:0;padding:16px;scrollbar-width:thin}
+#wealthChat .wc-history{margin-bottom:12px}
+#wealthChat .wc-history summary{font-size:13px;font-weight:600;color:#345575;cursor:pointer;padding:9px 0}
+#wealthChat .wc-history small{display:block;font-size:11px;opacity:.82;margin-top:5px}
+#wealthChat .wc-them,#wealthChat .wc-me,#wealthChat .wc-warning{
+  max-width:91%;margin:10px 0;padding:12px 14px;background:#fff;border:1px solid #e1e8ef;border-radius:14px 14px 14px 3px;
+  text-align:left;white-space:pre-wrap;color:var(--ink-chat);font:inherit
+}
+#wealthChat .wc-queue p:first-child{margin-top:0}
+#wealthChat .wc-me{margin-left:auto;background:#164779;color:#fff;border-radius:14px 14px 3px 14px;border:0;width:fit-content}
+#wealthChat .wc-warning{color:#824f18;background:#fff8ec;border-color:#f1d7b7}
+#wealthChat .wc-item{width:100%;text-align:left;justify-content:flex-start;align-items:flex-start;padding:13px;margin-bottom:8px;gap:10px;font-weight:400}
+#wealthChat .wc-item:hover,#wealthChat .wc-item:focus-visible{background:#f9fcff;border-color:#6a9cca}
+#wealthChat .wc-index{flex:none;color:#174e80;background:#e6f0fa;display:grid;place-items:center;min-width:25px;height:25px;border-radius:8px;font-size:13px;font-weight:700}
+#wealthChat .wc-data{flex:1}
+#wealthChat strong{display:block;color:var(--ink-chat);font-size:15px;line-height:1.4}
+#wealthChat .wc-info,#wealthChat .wc-suggest,#wealthChat .wc-note:not(:empty){display:block;font-weight:400;font-size:13px;line-height:1.4;margin-top:4px;color:#455d76}
+#wealthChat .wc-suggest{color:#116548;font-weight:600}
+#wealthChat .wc-chevron{align-self:center;color:#496b8d;font-size:21px}
+#wealthChat button.wc-link{background:transparent;border:0;margin:auto;display:block;color:#285782}
+#wealthChat .wc-edit:not(:empty){border-radius:16px;background:#fff;padding:16px;border:1px solid #c7d8e8;margin-top:12px;display:grid;gap:10px}
+#wealthChat .wc-edit label{color:#254665;font-size:13px;display:grid;gap:5px;font-weight:600;text-align:left}
+#wealthChat select,#wealthChat input{width:100%;padding:10px 12px;min-height:44px;background:#fff;color:#122e4c;font:inherit;font-size:16px;border:1px solid #c2d2e2;border-radius:10px}
+#wealthChat .wc-actions,#wealthChat .wc-form{display:flex;align-items:center;gap:8px;margin:0}
+#wealthChat .wc-actions button{flex:1}
+#wealthChat .wc-form{background:#fff;border-top:1px solid #d9e2ed;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+#wealthChat .wc-form button{flex:none}
+#wealthChat button.wc-primary{color:#fff;background:var(--accent-chat);border-color:var(--accent-chat)}
+@media(max-width:560px){
+  #wealthChat{width:100%;height:var(--wc-height,100%);top:var(--wc-top,0);margin:0;max-width:100%;max-height:100%;border-radius:0}
+  #wealthChat .wc-bar{padding-top:calc(12px + env(safe-area-inset-top))}
+  #wealthChat:focus-within:has(input:focus) .wc-notice{display:none}
+}
+@media(max-height:500px){
+  #wealthChat .wc-notice .wc-note{max-height:38px;overflow:auto}
+  #wealthChat .wc-notice,#wealthChat .wc-bar{padding-block:3px}
+}
