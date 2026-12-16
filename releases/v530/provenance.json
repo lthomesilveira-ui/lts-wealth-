@@ -1,0 +1,6 @@
+{
+  "release": "v530",
+  "base_release": "v529",
+  "scope": "Save review decisions from chat and suggest classifications for installment purchases.",
+  "published_base_immutable": true
+}
