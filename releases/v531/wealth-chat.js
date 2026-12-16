@@ -1,0 +1,815 @@
+/* Chat inside the authenticated Wealth frame. Only a fresh, explicit
+   confirmation may call the same decision writers used by Ações. */
+(() => {
+  'use strict';
+  if (window.LTSWealthChat) return;
+
+  const names = {
+    card: 'lts_browser_card_review_queue_v312',
+    income: 'lts_browser_income_review_queue_v296',
+    expense: 'lts_browser_expense_review_queue_v229'
+  };
+  const labels = {card:'Cartões', income:'Receitas', expense:'Despesas', due:'Fluxo Diário'};
+  const list = x => Array.isArray(x) ? x : [];
+  const clean = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const display = s => window.LTSCategoryDisplay?.category(s) || s || '';
+  const money = r => {
+    const amount = r.amount ?? r.signed_amount;
+    if (amount == null || amount === '' || !Number.isFinite(Number(amount))) return '';
+    const currency = r.currency || 'BRL';
+    if (!/^[A-Z]{3}$/.test(currency)) return '';
+    return Math.abs(Number(amount)).toLocaleString('pt-BR',{style:'currency',currency});
+  };
+  function when(r) {
+    const d = r.purchase_date || r.date || r.event_date;
+    if (/^\d{4}-\d\d-\d\dT/.test(d) && Number.isFinite(Date.parse(d)))
+      return new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    return /^\d{4}-\d\d-\d\d$/.test(d) ? d.split('-').reverse().join('/') : '';
+  }
+  const node = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  function button(text, click, cls='') {
+    const b = node('button',cls,text);
+    b.type = 'button';
+    b.onclick = click;
+    return b;
+  }
+  const signedIn = () => typeof BOOT==='object' && BOOT.phase==='ready' && !BOOT.logout &&
+    !!D && !N.classList.contains('hidden');
+  const live = state => state === active && state.generation===BOOT.generation && signedIn();
+  let active, wanted=false;
+  const launcher = button('Chat',openChat);
+  launcher.id='wealthChatOpen';
+  launcher.setAttribute('aria-haspopup','dialog');
+  launcher.setAttribute('aria-label','Chat do Wealth');
+  launcher.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 18.5 3.5 21l.7-5.1A9 9 0 0 1 3 11.5C3 6.9 7 3 12 3s9 3.9 9 8.5S17 20 12 20a10 10 0 0 1-4-1.5Z"/><path d="M8 10h8m-8 4h5"/></svg>');
+
+  async function rpc(state, name, args) {
+    if (!live(state)) throw Error('session');
+    const result=await S.rpc(name,args);
+    if (!live(state))throw Error('session');
+    if(result?.error)throw result.error;
+    if(result?.data==null || result.data.ok===false)throw Error('unavailable');
+    return result.data;
+  }
+  function scrollEnd(state) {
+    if (live(state)) state.log.scrollTop = state.log.scrollHeight;
+  }
+  function bubble(state,text,role='assistant',persist=true) {
+    if (!live(state)) return;
+    const p=node('p',role==='user' ? 'wc-me' : 'wc-them',text);
+    state.queue.before(p);
+    scrollEnd(state);
+    if (persist) {
+      const msg={role,text:String(text).slice(0,1400),id:crypto.randomUUID(),at:new Date().toISOString()};
+      state.chain=state.chain.then(()=>rpc(state,'lts_chat_history_v529',{p_append:[msg]}))
+        .catch(()=>{if(live(state))state.historyNote.textContent='O histórico pode estar incompleto. As decisões são salvas separadamente.';});
+    }
+  }
+
+  const rowId = (kind,r) => kind + '|' + (kind==='card' ? r.decision_key || r.source_ref :
+    kind==='income' ? JSON.stringify([r.source,r.open_finance_id||r.source_ref,r.event_date,r.account]) :
+    kind==='due' ? r.occurrence_key||JSON.stringify([r.financial_event_id||r.source_ref,r.event_date,r.account]) : r.key);
+  const fingerprint = (kind,r) => JSON.stringify([rowId(kind,r),r.source_table,r.source_ref,r.raw_hash,r.description,
+    r.purchase_date,r.account_source,r.date,r.event_date,r.account,r.amount,r.signed_amount,r.currency,r.question_kind,
+    r.category,r.beneficiary,r.conflict,r.series_size,r.source_refs,r.installment_numbers,r.confirmed_exceptions,
+    orderHint(r)?[r.suggestion.category,r.suggestion.beneficiary,r.suggestion.note]:null]);
+  const source = r => [r.account_source || r.account, r.last4 && 'final '+String(r.last4).slice(-4)].filter(Boolean).join(' · ');
+  const nameOf = item => item.r.description||item.r.title||labels[item.kind];
+  const detail = item => [when(item.r),source(item.r),money(item.r),item.r.series_size>1&&'por parcela'].filter(Boolean).join(' · ');
+  function dueRows(data) {
+    const rows = Array.isArray(data.projection_decisions) ? data.projection_decisions : [];
+    return rows.filter(r=>r && r.account && r.source_ref && !r.bank_confirmed && !r.is_suppressed && !r.excluded && Number(r.signed_amount))
+      .map(r=>({...r,event_date:r.contractual_due_date||r.event_date||r.original_date}))
+      .filter(r=>/^\d{4}-\d\d-\d\d$/.test(r.event_date) && r.event_date<today());
+  }
+  function cardRefs(d) {
+    return new Set(d?.review_source_refs || list(d?.rows).flatMap(r=>r.source_refs||[r.source_ref]));
+  }
+  function overlaps(r,cards) {
+    return r.source_table==='lts_open_finance_staging' && r.question_kind==='classification' &&
+      (!cards || cardRefs(cards).has(r.source_ref));
+  }
+  async function queue(state,kind,offset=0) {
+    const args={p_from:'2013-10-10',p_to:today(),p_offset:offset,p_limit:25,p_query:null};
+    const data=await rpc(state,names[kind],args);
+    if (!Array.isArray(data.rows) || !Number.isInteger(data.row_count) || data.row_count<data.rows.length ||
+        (data.offset!=null && data.offset!==offset)) throw Error('partial');
+    if(kind==='expense'){
+      // The expense reader also serves results without an explicit success flag.
+      if(data.from!==args.p_from || data.to!==args.p_to || data.offset!==offset ||
+          !Number.isInteger(data.matched_count) || data.matched_count>data.row_count ||
+          data.rows.length>data.matched_count || data.rows.length>args.p_limit)throw Error('partial');
+    }else if(data.ok!==true)throw Error('partial');
+    if(!offset&&data.row_count>0&&(!data.rows.length||data.matched_count===0))throw Error('partial');
+    if(data.rows.some(row=>!row||typeof row!=='object'||!row.source_ref&&!row.open_finance_id)||
+       new Set(data.rows.map(row=>rowId(kind,row))).size!==data.rows.length)throw Error('partial');
+    if(kind==='card'&&data.decision_keys!=null&&(!Array.isArray(data.decision_keys)||
+       new Set(data.decision_keys).size!==data.row_count||data.rows.some(r=>!data.decision_keys.includes(r.decision_key))))throw Error('partial');
+    return data;
+  }
+  function promptFor(item) {
+    const {kind,r}=item;
+    if(kind==='due')return r.detail || r.question ||
+      (r.signed_amount>0?'Esse crédito ainda vai entrar, mudou de data ou precisa ser reclassificado?':'Falta confirmar o pagamento com o banco.');
+    if(kind==='card' && (r.conflict||r.confirmed_exceptions?.length))return 'Há parcelas com decisões anteriores. Revise as exceções em Ações.';
+    if(r.series_size>1)return 'Uma decisão para '+r.series_size+' parcelas pendentes.';
+    if(r.question_kind==='person')return 'De quem é essa despesa?';
+    if(r.question_kind==='property')return 'Qual é o imóvel?';
+    if(kind==='income')return 'Qual é a origem desta receita?';
+    return r.installment_number?'Parcela '+r.installment_number+' de '+(r.total_installments||'?'):'';
+  }
+  function orderHint(r) {
+    const hint=r.suggestion;
+    return !r.conflict&&!r.confirmed_exceptions?.length&&hint?.basis==='documentary_receipt'&&
+      hint.evidence?.verified_order===true&&hint.requires_confirmation===true&&hint.beneficiary==null&&!!hint.category;
+  }
+  function orderNote(r) {
+    const text=typeof r.suggestion?.note==='string'?r.suggestion.note.trim():'';
+    return text.length>160?text.slice(0,157)+'…':text;
+  }
+  function suggested(item) {
+    const r=item.r;
+    if(r.conflict||r.confirmed_exceptions?.length||item.kind==='due'||
+       (r.series_size>1||item.kind==='card'&&r.suggestion?.basis==='documentary_receipt')&&!(item.kind==='card'&&orderHint(r)))return '';
+    return [r.question_kind!=='person'&&display(r.suggestion?.category),r.suggestion?.beneficiary].filter(Boolean).join(' · ');
+  }
+  const same=(a,b)=>a&&b&&a.key===b.key&&fingerprint(a.kind,a.r)===fingerprint(b.kind,b.r);
+  function fillQueue(state) {
+    const wasAtEnd=state.log.scrollHeight-state.log.clientHeight-state.log.scrollTop<12;
+    const items=[],seen=new Set(),old=new Map(state.items.map(x=>[x.key,x]));
+    function add(kind,r) {
+      const key=rowId(kind,r);
+      if(seen.has(key)||state.saved.has(key))return;
+      seen.add(key);
+      const item={kind,r,key};
+      items.push(same(old.get(key),item)?old.get(key):item);
+    }
+    for(const kind of Object.keys(names)){
+      for(const r of list(state.data[kind]?.rows)){
+        if(kind==='expense'&&overlaps(r,state.data.card))continue;
+        add(kind,r);
+      }
+    }
+    for(const r of dueRows(state.data.expense||{}))add('due',r);
+    state.items=items;
+    const area=state.queue;
+    area.replaceChildren();
+    const failed=[...state.failed].map(k=>labels[k]);
+    const extra=Object.values(state.data).some(d=>d?.next_offset!=null||d&&d.row_count>d.rows.length);
+    if(failed.length)area.append(node('p','wc-warning','Consulta parcial em '+failed.join(', ')+'. '+
+      (state.retrying?'Vou tentar novamente.':items.length?'Mantive os itens disponíveis. Toque em Atualizar.':'Toque em Atualizar para tentar de novo.')));
+    if(!items.length&&!failed.length&&!state.reading&&!extra){
+      area.append(node('p','wc-them','Não há outras classificações ou previsões nestas listas.'));
+    }
+    if(items.length){
+      const wrap=node('div','wc-list');
+      wrap.hidden=!state.expanded;
+      const toggle=button('',()=>{
+        state.expanded=!state.expanded;
+        wrap.hidden=!state.expanded;
+        caption();
+        if(state.expanded)area.scrollIntoView({block:'start'});else scrollEnd(state);
+      },'wc-show-queue');
+      function caption(){
+        toggle.textContent=(state.expanded?'Ocultar fila':'Ver fila')+' · '+items.length+(extra?'+':'');
+        toggle.setAttribute('aria-expanded',String(state.expanded));
+      }
+      caption();
+      area.append(toggle,wrap);
+      items.forEach((item,i)=>{
+        const b=button('',()=>interact(state,()=>choose(state,item,'')),'wc-item');
+        const text=node('span','wc-data');
+        text.append(node('strong','',nameOf(item)),node('span','wc-info',detail(item)));
+        const prompt=promptFor(item),suggestion=suggested(item);
+        if(prompt)text.append(node('span','wc-note',prompt));
+        if(suggestion)text.append(node('span','wc-suggest','Sugestão · '+suggestion+
+          (item.kind==='card'&&orderHint(item.r)&&orderNote(item.r)?' · '+orderNote(item.r):'')));
+        b.append(node('span','wc-index',i+1),text,node('span','wc-chevron','›'));
+        wrap.append(b);
+      });
+      if(extra)wrap.append(node('small','wc-note','Mostro os primeiros itens. Veja as demais páginas em Ações.'));
+      wrap.append(button('Ver todas as ações',()=>goActions(state),'wc-link'));
+    }else if(!state.reading)area.append(button('Ver todas as ações',()=>goActions(state),'wc-link'));
+    if(!items.length&&state.reading&&!failed.length)area.append(node('p','wc-them','Buscando suas pendências…'));
+    state.sub.textContent=state.retrying?'Tentando novamente…':state.reading?'Conferindo as listas…':
+      failed.length?'Consulta parcial':items.length?'Uma pergunta por vez':'Pendências';
+    if(wasAtEnd&&!state.expanded)scrollEnd(state);
+  }
+  function goActions(state) {
+    if (!live(state)||state.saving) return;
+    state.wasOpen=false;state.dialog.close();
+    V='Atualizações';renderNav();render();
+    const box=document.querySelector('details[data-section="decisions"]');
+    if(box){box.open=true;box.scrollIntoView({block:'start'});}
+  }
+  // Preserve the last usable page from each source. A delayed or interrupted
+  // read can never erase an unrelated decision list or replay a write.
+  async function refresh(state) {
+    if(!live(state)||!state.dialog.open)return;
+    const epoch=++state.epoch,current=()=>live(state)&&state.dialog.open&&state.epoch===epoch;
+    state.reading=true;
+    state.retrying=false;
+    state.failed.clear();
+    const retry=new Set(),arrived=new Map();
+    const prior=state.items.slice();
+    let presenting=null;
+    async function present(){
+      if(!current())return;
+      for(const [kind,data] of arrived)state.data[kind]=data;
+      fillQueue(state);
+      if(state.chosen&&!state.items.includes(state.chosen)){
+        if(state.reading)return;
+        if(state.input.value.trim()){
+          state.sub.textContent='A lista mudou. Confira a pergunta.';
+          state.input.value='';
+        }
+        state.draft=state.chosen=null;
+        state.edit.replaceChildren();
+        state.choices.replaceChildren();
+        bubble(state,'Essa pendência mudou. Confira a nova pergunta antes de responder.','assistant',false);
+      }
+      if(state.chosen||!state.items.length||presenting)return;
+      presenting=choose(state,state.items[0],'').catch(()=>{if(current())state.sub.textContent='Toque em Atualizar para tentar de novo.';});
+      await presenting;
+      presenting=null;
+    }
+    async function read(kind,first) {
+      try{
+        const data=await queue(state,kind);
+        if(!current())return;
+        const prev=prior.filter(item=>item.kind===kind&&!state.saved.has(item.key));
+        if(prev.length&&!data.rows.length)throw Error('empty');
+        if(kind==='expense'){
+          const dates=state.data.expense?.projection_decisions;
+          if(!Array.isArray(data.projection_decisions)||!data.projection_decisions.length&&dueRows({projection_decisions:dates}).length){
+            data.projection_decisions=list(dates);
+            state.failed.add('due');
+            if(first)retry.add(kind);
+          }else state.failed.delete('due');
+        }
+        state.failed.delete(kind);
+        arrived.set(kind,data);
+      }catch(error){
+        if(!current())return;
+        state.failed.add(kind);
+        const transient=['40001','55000','57014'].includes(error?.code);
+        const status=Number(error?.status);
+        if(first&&![401,403].includes(status)&&
+          (!status||status>=500||[408,429].includes(status)||transient))retry.add(kind);
+      }
+    }
+    fillQueue(state);
+    // Keep the current turn usable while a slower source is catching up.
+    const slow=setTimeout(()=>{if(current()&&state.reading)void present();},850);
+    try{
+      window.__LTS_V227_TRANSPORT?.clearReviewCache?.();
+      await Promise.all(Object.keys(names).map(kind=>read(kind,true)));
+      if(!current())return;
+      clearTimeout(slow);
+      if(retry.size&&document.visibilityState!=='hidden'){
+        state.retrying=true;
+        await present();
+        await new Promise(resolve=>setTimeout(resolve,900));
+        if(!current())return;
+        if(document.visibilityState!=='hidden'){
+          window.__LTS_V227_TRANSPORT?.clearReviewCache?.();
+          await Promise.all([...retry].map(kind=>read(kind,false)));
+        }
+      }
+      if(!current())return;
+      state.reading=state.retrying=false;
+      await present();
+      if(presenting)await presenting;
+    }finally{clearTimeout(slow);}
+  }
+
+  function options(raw) {
+    const items=new Map();
+    for(const item of list(raw)){
+      const value=typeof item==='string'?item:item?.value||item?.label;
+      if(typeof value==='string' && value && !/^(a classificar|sem categoria|identificacoes pendentes)$/.test(clean(value)))
+        items.set(value,typeof item==='string'?value:item.label||value);
+    }
+    return [...items].map(([value,label])=>({value,label}));
+  }
+  function incomeArgs(r) {
+    return {p_source:r.open_finance_id?'open_finance':r.source||r.source_table||'',
+      p_source_ref:String(r.open_finance_id||r.source_ref||''),p_event_date:r.event_date,p_account:r.account,p_amount:Number(r.signed_amount)};
+  }
+  function matchChoice(opts,text) {
+    const exact=opts.filter(o=>clean(o.value)===text || clean(o.label)===text || o.aliases?.has(text));
+    if(exact.length===1)return exact[0].value;
+    return '';
+  }
+  async function categories(source) {
+    let catalog;
+    try{catalog=await window.LTSCategoryRegistry?.get();}catch{}
+    const items=options(catalog?.categories?.length ? catalog.categories : source);
+    return items.map(o=>({...o,label:display(o.label),aliases:new Set(Object.entries(catalog?.aliases||{})
+      .filter(([,value])=>value===o.value).map(([alias])=>clean(alias)))}));
+  }
+  function matches(draft,value){
+    const query=clean(value).replace(/^(?:e |foi |era |classificar |lancar |colocar |categoria |para |como )+/,'');
+    if(!draft?.needCategory||!query)return [];
+    const terms=query.split(' ');
+    return draft.categories.filter(o=>[clean(o.value),clean(o.label),...(o.aliases||[])]
+      .some(name=>terms.every(term=>name.includes(term))));
+  }
+  function search(state,value){
+    const draft=state.draft,area=state.choices;
+    area.replaceChildren();
+    if(!draft||!draft.needCategory)return;
+    const text=value.trim();
+    if(draft.confirm)draft.confirm.disabled=!draft.ready||!!text;
+    if(!text||/^(sim|confirmo|confirmar|nao|cancelar|pular|proxima|ok|pendencias)$/.test(clean(text)))return;
+    const found=matches(draft,text);
+    if(!found.length)return;
+    area.append(node('small','wc-note',found.length===1?'É esta categoria?':'Escolha uma categoria ou continue digitando.'));
+    for(const candidate of found.slice(0,8)){
+      const duplicate=found.some(o=>o!==candidate&&clean(o.label)===clean(candidate.label));
+      const label=duplicate?candidate.value:candidate.label;
+      const option=button(label,()=>{
+        if(state.draft!==draft||state.saving||!live(state))return;
+        state.input.value='';
+        state.input.blur();
+        area.replaceChildren();
+        draft.categoryField.value=candidate.value;
+        draft.categoryField.dispatchEvent(new Event('change'));
+        bubble(state,label,'user');
+        scrollEnd(state);
+      },'wc-choice');
+      option.onmousedown=event=>event.preventDefault();
+      area.append(option);
+    }
+    scrollEnd(state);
+    area.scrollTop=0;
+  }
+  async function skip(state){
+    const current=state.items.indexOf(state.chosen);
+    if(!state.items.length)return;
+    if(state.items.length===1){
+      state.chosen=state.draft=null;
+      state.edit.replaceChildren();
+      state.choices.replaceChildren();
+      state.input.value='';
+      bubble(state,'Ficou para depois. Você pode retomar o item em Ver fila.','assistant',false);
+      return;
+    }
+    await choose(state,state.items[(current+1)%state.items.length],'');
+  }
+  function question(state,item){
+    const box=node('div','wc-question');
+    const top=node('div','wc-top');
+    const skipButton=button('Pular',()=>interact(state,()=>skip(state)),'wc-skip');
+    top.append(node('span','wc-kind',labels[item.kind]),skipButton);
+    box.append(top,node('strong','',nameOf(item)),node('span','wc-info',detail(item)));
+    const prompt=promptFor(item);
+    if(prompt)box.append(node('span',item.kind==='income'?'wc-prompt':'wc-note',prompt));
+    if(item.kind==='card'&&!item.r.conflict&&!item.r.confirmed_exceptions?.length||item.kind==='expense'&&!prompt)
+      box.append(node('span','wc-prompt',item.kind==='card'?'Como você classificaria essa compra?':'Qual foi a finalidade dessa despesa?'));
+    const hint=suggested(item);
+    if(hint)box.append(node('span','wc-suggest','Sugestão · '+hint+(orderHint(item.r)&&orderNote(item.r)?' · '+orderNote(item.r):'')));
+    return box;
+  }
+  function setDraft(state,item,proposed,restored) {
+    const {kind,r}=item, draft=state.draft;
+    if(!draft || draft.item!==item)return;
+    const body=state.edit;
+    state.choices.replaceChildren();
+    body.replaceChildren(question(state,item));
+    let text=clean(proposed).replace(/^(e |foi |era |classificar |lancar |colocar |categoria |para |como )+/,'');
+    const persons=draft.people.map(o=>({...o,word:[clean(o.label),clean(o.value)]
+      .find(key=>key&&(' '+text+' ').includes(' '+key+' '))})).filter(o=>o.word);
+    const person=persons.length===1 ? persons[0] : null;
+    if(person)text=(' '+text+' ').replace(' '+person.word+' ',' ').trim().replace(/ (do|da|de|para)$/,'');
+    const found=matches(draft,text);
+    const category=matchChoice(draft.categories,text) || (person&&!text ? draft.category :
+      (found.length===1&&text.length>=3?found[0].value:''));
+    const property=matchChoice(draft.homes,text);
+    const rejected=proposed && ((!category&&!property&&text) || persons.length>1 || (!person&&!category&&!property));
+    if(rejected)bubble(state,found.length>1?'Encontrei mais de uma categoria. Qual delas?':'Não identifiquei a categoria. Digite parte do nome ou escolha abaixo.');
+    const controls={};
+    const fields=node('div','wc-fields');
+    body.append(fields);
+    function picker(key,title,choices,value) {
+      const label=node('label','',title),select=node('select');
+      select.name=key;
+      select.append(new Option('Selecione…',''));
+      for(const o of choices)select.append(new Option(o.label,o.value));
+      select.value=value || '';
+      controls[key]=select;
+      label.append(select);
+      fields.append(label);
+      select.onchange=()=>{draft.edited=true;update();};
+    }
+    const suggestion=restored||(!proposed&&suggested(item)?r.suggestion:null);
+    if(draft.needCategory)picker('category','Classificação',draft.categories,rejected?'':category||window.LTSCategoryRegistry?.canonical?.(suggestion?.category)||suggestion?.category);
+    if(draft.people.length)picker('beneficiary',draft.needPerson?'Pessoa':'Pessoa ou contexto',draft.people,rejected?'':person?.value||suggestion?.beneficiary);
+    if(draft.homes.length)picker('property','Imóvel',draft.homes,property||suggestion?.property_code);
+    const foot=node('div','wc-actions');
+    const cancel=button('Limpar',()=>cancelDraft(state));
+    const confirm=button('Confirmar',()=>{if(state.draft===draft&&!state.input.value.trim())interact(state,()=>save(state));},'wc-primary');
+    draft.categoryField=controls.category;
+    draft.confirm=confirm;
+    const note=node('small','wc-note');
+    function update() {
+      draft.category=controls.category?.value||null;
+      draft.beneficiary=controls.beneficiary?.value||null;
+      draft.property=controls.property?.value||null;
+      const needsPerson=draft.needPerson || draft.people.length && /^(saude|educacao|vestuario)$/.test(clean(draft.category))&&!r.beneficiary;
+      const missing=draft.needCategory&&!draft.category || draft.homes.length&&!draft.property ||
+        needsPerson&&!draft.beneficiary;
+      confirm.disabled=!!missing || !(draft.category||draft.beneficiary||draft.property);
+      draft.ready=!confirm.disabled;
+      if(draft.category||draft.beneficiary||draft.property){
+        fields.hidden=note.hidden=foot.hidden=false;
+        manual.remove();
+      }
+      const summary=Object.values(controls).filter(s=>s.value).map(s=>s.selectedOptions[0].textContent).join(' · ');
+      note.textContent=draft.ready?'Confirma '+summary+'?':needsPerson&&!draft.beneficiary?'Para quem foi? Selecione ou escreva o nome.':'Complete a classificação antes de confirmar.';
+    }
+    foot.append(cancel,confirm);
+    const manual=button('Escolher na lista',()=>{
+      fields.hidden=note.hidden=foot.hidden=false;
+      manual.remove();
+      scrollEnd(state);
+    },'wc-manual');
+    body.append(note,foot);
+    update();
+    if(draft.needCategory&&!draft.category&&!draft.beneficiary){
+      fields.hidden=note.hidden=foot.hidden=true;
+      body.append(manual);
+    }
+    if(rejected&&found.length)search(state,text);
+    else if(state.input.value.trim())search(state,state.input.value);
+    scrollEnd(state);
+  }
+  function cancelDraft(state) {
+    if (state.busy || !live(state))return;
+    state.input.value='';
+    if(state.draft)setDraft(state,state.chosen,'',{});
+    bubble(state,'Tudo bem. Não fiz nenhuma alteração.');
+  }
+  async function choose(state,item,answer,restored) {
+    if(!state.items.includes(item))return;
+    const {kind,r}=item;
+    state.pending=state.draft=null;
+    state.chosen=item;
+    state.expanded=false;
+    state.input.value='';
+    state.choices.replaceChildren();
+    fillQueue(state);
+    state.edit.replaceChildren(question(state,item));
+    scrollEnd(state);
+    if(kind==='due'){
+      const keep=/^(aguardar|ainda vai entrar|vai entrar|vai sair|manter|ainda nao|nao entrou|paguei|ja paguei|ja entrou|ja caiu|sim|confirmo)$/.test(clean(answer));
+      if(keep)bubble(state,'A previsão continua em aberto até o banco confirmar. Não alterei o saldo.');
+      const edit=button('Revisar previsão',()=>interact(state,async()=>{
+        const now=await queue(state,'expense');
+        const found=dueRows(now).find(x=>fingerprint('due',x)===fingerprint('due',r));
+        if(!found)return changed(state);
+        state.wasOpen=false;state.dialog.close();
+        V='Fluxo Diário';renderNav();
+        await loadFlowRange(r.event_date,r.event_date);
+        if(live(state)&&V==='Fluxo Diário')await openFlowEditor(found);
+      }),'wc-primary');
+      state.edit.append(edit);
+      scrollEnd(state);
+      return;
+    }
+    if(!r.source_ref&&!r.open_finance_id || kind==='card'&&(!r.raw_hash || r.conflict || r.confirmed_exceptions?.length) ||
+        kind==='income'&&!r.editable || kind==='expense'&&!['person','property','property_purpose','classification'].includes(r.question_kind)){
+      state.edit.append(node('small','wc-note','A revisão deste item está disponível em Ações.'));
+      state.edit.append(button('Abrir Ações',()=>goActions(state),'wc-primary'));scrollEnd(state);return;
+    }
+    const d=state.data[kind];
+    const draft={item,needPerson:r.question_kind==='person',needCategory:!['property','person'].includes(r.question_kind),
+      categories:[],people:[],homes:[]};
+    try{
+    if(kind==='income'){
+      const check=await rpc(state,'lts_browser_income_category_v183',incomeArgs(r));
+      if(!check.editable || !check.token || !check.options?.length)throw Error('preview');
+      draft.categories=options(check.options);draft.token=check.token;
+    }else{
+      if(draft.needCategory)draft.categories=await categories(d.category_options);
+      if(kind==='card')draft.people=options(window.__LTS_V312_CARD_REVIEW?.people);
+      else if(r.question_kind==='property')draft.homes=options(d.property_options);
+      else if(r.question_kind!=='property_purpose')draft.people=options(d.beneficiary_options);
+    }
+    }catch{
+      if(live(state)&&state.dialog.open&&state.chosen===item){
+        state.edit.append(node('small','wc-note','Não consegui consultar as opções agora.'),
+          button('Tentar de novo',()=>interact(state,()=>choose(state,item,''))));
+        scrollEnd(state);
+      }
+      return;
+    }
+    if(!live(state)||!state.dialog.open||state.chosen!==item)return;
+    if(draft.needCategory&&!draft.categories.length || (draft.needPerson||kind==='card')&&!draft.people.length || r.question_kind==='property'&&!draft.homes.length){
+      bubble(state,'Não consegui consultar as opções deste item. Veja a lista em Ações.');return;
+    }
+    state.draft=draft;
+    draft.edited=!!answer||!!restored;
+    setDraft(state,item,answer,restored);
+  }
+
+  async function changed(state) {
+    state.pending=state.draft=state.chosen=null;
+    bubble(state,'A lista mudou. Confira os itens atualizados e escolha novamente. Não gravei a resposta.');
+    state.edit.replaceChildren();
+    await refresh(state);
+  }
+  async function save(state) {
+    const d=state.draft;
+    if(!live(state)||state.saving||!d?.ready)return;
+    state.saving=true;
+    const attempt=++state.epoch;
+    state.reading=state.retrying=false;
+    state.choices.replaceChildren();
+    const {kind,r}=d.item;
+    const category=d.category, beneficiary=d.beneficiary;
+    const who=[display(category||r.category),beneficiary,d.property].filter(Boolean).join(' · ');
+    state.edit.replaceChildren(node('small','wc-note','Conferindo a pendência…'));
+    try {
+      // Revalidate exact purchase (including installments), never a list index,
+      // merchant name or text from a previous session. Do not resubmit on a timeout.
+      window.__LTS_V227_TRANSPORT?.clearReviewCache?.();
+      const latest=await queue(state,kind);
+      const matches=latest.rows.filter(row=>rowId(kind,row)===d.item.key);
+      if(matches.length!==1 || fingerprint(kind,matches[0])!==fingerprint(kind,r))return await changed(state);
+      if(kind==='expense' && r.source_table==='lts_open_finance_staging' && r.question_kind==='classification'
+         && overlaps(r,await queue(state,'card')))return await changed(state);
+      if(!live(state)||state.epoch!==attempt)return;
+      state.draft=state.chosen=null;
+      state.edit.replaceChildren(node('small','wc-note','Salvando a classificação…'));
+      if(kind==='card'){
+        const saved=await window.__LTS_V312_CARD_REVIEW.commit(r,category,beneficiary);
+        if(!saved)throw Error('unconfirmed');
+      }else if(kind==='income'){
+        const result=await rpc(state,'lts_browser_income_category_v183',{...incomeArgs(r),p_category:category,p_expected:d.token});
+        if(!result.saved)throw Error('unconfirmed');
+        window.__LTS_V227_TRANSPORT?.invalidate?.();
+        const m=window.__LTS_V175_STATE?.monthly;
+        if(m){m.token=(m.token||0)+1;m.data=null;m.key='';m.loading=false;}
+        window.dispatchEvent(new CustomEvent('lts:income-classified',{detail:{event:r,category}}));
+      }else{
+        const review=window.__LTS_V181_STATE?.review;
+        if(review?.saving)throw Error('busy');
+        await rpc(state,'lts_browser_expense_review_decision_v229',{p_source_table:r.source_table,
+          p_source_ref:r.source_ref,p_category_label:category,p_beneficiary:beneficiary,p_property_code:d.property});
+        window.dispatchEvent(new CustomEvent('lts:expense-classified',{detail:{...r,category:category||r.category,beneficiary:beneficiary||r.beneficiary}}));
+        if(review)review.drafts.delete(String(r.key));
+        window.__LTS_V227_TRANSPORT?.invalidate?.();
+        if(category && r.source_table==='lts_open_finance_staging' && r.question_kind==='classification')
+          window.dispatchEvent(new CustomEvent('lts:card-classified',{detail:{sourceRef:r.source_ref}}));
+        else window.__LTS_V181_REGRESSION_CLOSURE?.refreshReview();
+      }
+      if(!live(state)||state.epoch!==attempt)return;
+      state.saved.add(d.item.key);
+      const position=state.items.indexOf(d.item);
+      state.edit.replaceChildren();
+      fillQueue(state);
+      bubble(state,'Classificação salva. '+nameOf(d.item)+' · '+who+'.');
+      state.queue.previousElementSibling?.classList.add('wc-receipt');
+      state.next=state.items[position]||state.items[0]||null;
+    } catch {
+      if(!live(state)||state.epoch!==attempt)return;
+      const sent=!state.draft;
+      state.draft=d;
+      bubble(state,sent?'Não consegui confirmar a gravação. Confira se o item continua pendente antes de confirmar de novo.':
+        'Não consegui conferir a pendência. A classificação não foi enviada.');
+    } finally {
+      state.saving=false;
+    }
+    if(!live(state)||state.epoch!==attempt)return;
+    if(state.draft===d){
+      state.chosen=d.item;
+      setDraft(state,d.item,'',{category,beneficiary,property_code:d.property});
+    }else if(state.next){
+      const next=state.next;
+      state.next=null;
+      await choose(state,next,'');
+    }
+    scrollEnd(state);
+    void refresh(state);
+  }
+
+  async function interact(state,fn) {
+    if(!live(state) || state.busy || state.loading)return;
+    state.busy=true;
+    state.send.disabled=state.reload.disabled=true;
+    try {await fn();}
+    catch {bubble(state,'Não consegui conferir esse item. Atualize a conversa e tente de novo.');}
+    finally{
+      state.busy=false;
+      state.send.disabled=state.reload.disabled=false;
+    }
+  }
+  async function reply(state,text) {
+    state.input.value='';
+    state.choices.replaceChildren();
+    const word=clean(text);
+    bubble(state,text,'user');
+    if(['pendencias','atualizar','resumo','listar','ver pendencias'].includes(word)){
+      await refresh(state);return;
+    }
+    if(['pular','proximo','proxima','depois'].includes(word))return skip(state);
+    if(['nao','cancelar','cancela','desistir'].includes(word)){
+      if(state.draft)setDraft(state,state.chosen,'',{});
+      bubble(state,'Tudo bem. Não fiz nenhuma alteração.');return;
+    }
+    if(['sim','confirmo','confirmar','pode confirmar','ok','correto'].includes(word)){
+      if(state.draft?.ready)return save(state);
+      if(state.chosen?.kind==='due')return choose(state,state.chosen,text);
+      bubble(state,'Primeiro escolha o item e confira a classificação.');return;
+    }
+    const part=text.match(/^\s*(?:item\s+|#)?(\d+)(?:\s*[:.,)\-]\s*|\s+|$)(.*)$/i);
+    const item=part ? state.items[Number(part[1])-1] : state.chosen || (state.items.length===1?state.items[0]:null);
+    if(!item){
+      bubble(state,state.items.length?'Indique um item da lista. Por exemplo, “1: alimentação”.':'Escreva “pendências” para atualizar a lista.');return;
+    }
+    const answer=part?part[2].trim():text;
+    if(!part&&state.draft?.item===item){state.draft.edited=true;return setDraft(state,item,answer);}
+    await choose(state,item,answer);
+  }
+
+  async function push(state,toggle) {
+    const b=state.push;
+    b.disabled=true;
+    try{
+      const status=await (toggle?window.LTSWealthPush.toggle():window.LTSWealthPush.status());
+      if(!live(state))return;
+      b.disabled=!!status.disabled;
+      b.textContent=status.label;
+      state.hint.textContent=status.hint||'';
+      b.dataset.enabled=String(!!status.enabled);
+    }catch{
+      b.disabled=false;b.textContent='Consultar avisos';
+      state.hint.textContent='Não consegui verificar os avisos. Tente novamente.';
+      b.onclick=()=>push(state,false);
+      return;
+    }
+    b.onclick=()=>push(state,true);
+  }
+
+  function makeDialog() {
+    const dialog=node('dialog');
+    dialog.id='wealthChat';
+    dialog.setAttribute('aria-labelledby','wealthChatTitle');
+    const state={dialog,generation:BOOT.generation,items:[],data:{},saved:new Set(),failed:new Set(),epoch:0,pending:null,loading:false,busy:false,saving:false};
+    const bar=node('div','wc-bar'),title=node('div','wc-data');
+    const h=node('h2','','Chat do Wealth');
+    h.id='wealthChatTitle';
+    state.sub=node('span','','Pendências');
+    title.append(h,state.sub);
+    state.reload=button('Atualizar',()=>{if(!state.saving&&!state.busy)void refresh(state);});
+    const close=button('×',()=>{if(!state.saving){state.wasOpen=false;dialog.close();}},'wc-close');
+    close.setAttribute('aria-label','Fechar conversa');
+    bar.append(title,state.reload,close);
+    state.log=node('div','wc-log');
+    state.log.setAttribute('aria-label','Conversa sobre pendências');
+    const notice=node('div','wc-notice');
+    state.push=button('Verificando avisos…',null);
+    state.hint=node('small','wc-note');
+    notice.append(state.push,state.hint);
+    const history=node('details','wc-history'),past=node('div','wc-past');
+    history.append(node('summary','','Conversas anteriores'),past);
+    history.hidden=true;
+    state.historyNote=node('small','wc-note');
+    state.queue=node('div','wc-queue');
+    state.log.append(history,state.historyNote,state.queue);
+    state.log.setAttribute('aria-live','polite');
+    state.edit=node('div','wc-edit');
+    state.choices=node('div','wc-choices');
+    state.log.append(state.edit,state.choices);
+    const form=node('form','wc-form');
+    state.input=node('input','wc-search');
+    state.input.type='text';
+    state.input.placeholder='Responda ou busque uma categoria';
+    state.input.oninput=()=>search(state,state.input.value);
+    state.input.setAttribute('aria-label','Sua resposta');
+    state.input.autocomplete='off';
+    state.input.maxLength=350;
+    state.send=node('button','wc-primary','Enviar');
+    state.send.type='submit';
+    form.append(state.input,state.send);
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const text=state.input.value.trim();
+      if(text)interact(state,()=>reply(state,text));
+    };
+    dialog.append(bar,notice,state.log,form);
+    dialog.addEventListener('cancel',e=>{if(state.saving)e.preventDefault();});
+    dialog.addEventListener('close',()=>{
+      if(!state.suspended&&!state.saving&&!dialog.open){
+        state.wasOpen=false;state.epoch++;state.loading=state.reading=state.retrying=false;state.choices.replaceChildren();
+        state.pending=state.draft=state.chosen=null;
+        state.input.value='';state.edit.replaceChildren();
+      }
+    });
+    state.chain=rpcAfterMount();
+    async function rpcAfterMount(){
+      await Promise.resolve();
+      try{
+        const entries=await rpc(state,'lts_chat_history_v529',{p_append:null});
+        if(!Array.isArray(entries))throw Error('history');
+        for(const row of entries){
+          if(!['user','assistant'].includes(row.role)||typeof row.text!=='string')continue;
+          const item=node('p',row.role==='user'?'wc-me':'wc-them',row.text);
+          const time=new Date(row.at);
+          if(Number.isFinite(time.getTime()))item.append(node('small','',time.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})));
+          past.append(item);
+        }
+        history.hidden=!past.childElementCount;
+      }catch{if(live(state))state.historyNote.textContent='Não consegui recuperar as conversas anteriores.';}
+    }
+    document.body.append(dialog);
+    return state;
+  }
+  function openChat() {
+    if (!signedIn()) {wanted=true;return;}
+    wanted=false;
+    if(active&&!live(active))reset();
+    if(!active)active=makeDialog();
+    if(active.dialog.open){
+      if(active.busy||active.loading)return;
+      if(active.input.value.trim()||active.draft?.edited){
+        active.sub.textContent='Novo aviso. Atualize ao concluir.';
+      }else refresh(active);
+      return;
+    }
+    active.wasOpen=true;
+    active.dialog.showModal();
+    push(active,false);
+    if(!active.busy)void refresh(active);
+  }
+  function reset() {
+    if(active){active.dialog.close();active.dialog.remove();active=null;}
+    launcher.remove();
+  }
+  function mount() {
+    // During product recalculation the dashboard may temporarily lose D.
+    // Detach private DOM entirely, and only restore it for this same session.
+    if(!signedIn()){
+      if(active&&active.generation===BOOT.generation&&!BOOT.logout&&
+         ['preparing','preparing-error'].includes(BOOT.phase)){
+        if(!active.suspended){
+          active.reopen=active.wasOpen||active.dialog.open;
+          active.suspended=true;
+          active.interrupted=active.saving;
+          active.epoch++;
+          active.dialog.close();
+          active.dialog.remove();
+          launcher.remove();
+        }
+        return;
+      }
+      reset();return;
+    }
+    if(active&&!live(active))reset();
+    if(active?.suspended){
+      active.suspended=false;
+      document.body.append(active.dialog);
+      if(active.reopen){
+        active.dialog.showModal();
+        scrollEnd(active);
+        if(active.saving||active.interrupted){
+          active.pending=active.draft=active.chosen=null;
+          active.edit.replaceChildren();
+          active.interrupted=false;
+          bubble(active,'A atualização interrompeu a conferência. Verifique a lista antes de confirmar novamente.','assistant',false);
+        }
+        push(active,false);
+        void refresh(active);
+      }
+    }
+    if(!launcher.isConnected)LO.before(launcher);
+    if(wanted)openChat();
+  }
+  const observer=new MutationObserver(mount);
+  // iOS changes the visible area, not the nested frame height, on keyboard open.
+  try{
+    const viewport=window.top.visualViewport;
+    const fit=()=>{
+      const dialog=active?.dialog;
+      if(!dialog?.open||!viewport||viewport.scale!==1)return;
+      dialog.style.setProperty('--wc-height',Math.round(Math.min(innerHeight,viewport.height))+'px');
+      dialog.style.setProperty('--wc-top',Math.max(0,Math.round(viewport.offsetTop))+'px');
+    };
+    viewport?.addEventListener('resize',fit);
+    viewport?.addEventListener('scroll',fit);
+  }catch{}
+  observer.observe(document.body,{attributes:true,attributeFilter:['data-lts-boot-state']});
+  observer.observe(N,{attributes:true,attributeFilter:['class']});
+  LO.addEventListener('click',()=>{wanted=false;reset();},true);
+  S.auth.onAuthStateChange?.(event=>{if(event==='SIGNED_OUT'){wanted=false;reset();}});
+  window.addEventListener('lts:open-chat',openChat);
+  window.LTSWealthChat=Object.freeze({open:openChat});
+  mount();
+})();

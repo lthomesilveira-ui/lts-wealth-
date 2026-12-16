@@ -16,7 +16,7 @@ self.addEventListener('push',event=>{
    if(typeof receipt==='string' && /^[a-f0-9]{64}$/.test(receipt)){
     // Only after showNotification succeeded. Acknowledges display, not reading.
     try{await fetch('https://tadhkamnwtsbdozwkyut.supabase.co/functions/v1/lts-wealth-push',{
-     method:'POST',mode:'no-cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+     method:'POST',mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
      headers:{'Content-Type':'text/plain'},body:JSON.stringify({receipt}),signal:AbortSignal.timeout(4500)
     });}catch{}
    }
