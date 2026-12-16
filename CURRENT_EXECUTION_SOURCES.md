@@ -1,5 +1,7 @@
 # Current execution sources
 
+V533 Planning history for estimated annual brokerage reserves, isolated from daily cash flow.
+
 V532 fits chat to the visible phone screen and shows questions as they become available.
 
 V531 keeps the remaining questions in chat during each review, separates observed and projected cash, and acknowledges displayed notices.
