@@ -1,0 +1,6 @@
+{
+  "release": "v529",
+  "base_release": "v528",
+  "scope": "Authenticated review chat and opt-in Web Push for pending decisions.",
+  "published_base_immutable": true
+}
