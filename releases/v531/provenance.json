@@ -1,0 +1,6 @@
+{
+  "release": "v531",
+  "base_release": "v530",
+  "scope": "Guided chat, independent queues, separate bank and projected balances, monthly forecast identity and push acknowledgements.",
+  "published_base_immutable": true
+}
