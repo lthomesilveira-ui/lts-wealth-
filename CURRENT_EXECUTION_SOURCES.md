@@ -1,5 +1,7 @@
 # Current execution sources
 
+V534 Separates vested holdings from the unallocated statement amount. Planning shows sales and releases independently and reconciles estimates by filing year.
+
 V533 Planning history for estimated annual brokerage reserves, isolated from daily cash flow.
 
 V532 fits chat to the visible phone screen and shows questions as they become available.
