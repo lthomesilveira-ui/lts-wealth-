@@ -1,0 +1,6 @@
+{
+  "release": "v532",
+  "base_release": "v531",
+  "scope": "Mobile chat sizing, keyboard handling and progressive display of pending review questions.",
+  "published_base_immutable": true
+}

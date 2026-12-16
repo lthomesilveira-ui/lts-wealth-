@@ -1,5 +1,7 @@
 # Current execution sources
 
+V532 fits chat to the visible phone screen and shows questions as they become available.
+
 V531 keeps the remaining questions in chat during each review, separates observed and projected cash, and acknowledges displayed notices.
 
 V530 updates how the chat saves review decisions and suggests classifications for installment purchases.
