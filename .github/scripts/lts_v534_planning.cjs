@@ -7,6 +7,8 @@ const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
 const {chromium, webkit} = require('playwright');
 const root = path.resolve(process.env.LTS_PROJECT_ROOT || process.cwd());
+const release = process.env.LTS_MOBILE_RELEASE || require(path.join(root, 'mobile/current.json')).release;
+assert.match(release, /^v[0-9]+$/);
 const scripts = process.env.LTS_TEST_SCRIPTS || __dirname;
 const out = process.env.LTS_SCREENSHOTS;
 if (out) fs.mkdirSync(out, {recursive:true});
@@ -68,7 +70,9 @@ async function mock(h, scenario){
     const send = json=>route.fulfill({json});
     if (url.origin === base){
       const file = url.pathname === '/mobile/' ? '/mobile/index.html' : url.pathname;
-      if (!/^\/(mobile|releases\/v534)\/[\w.-]+\.(js|css|html|json|svg|webmanifest|png)$/.test(file))
+      const folder = path.posix.dirname(file);
+      if (!['/mobile', '/releases/' + release].includes(folder) ||
+          !/^[\w.-]+\.(js|css|html|json|svg|webmanifest|png)$/.test(path.posix.basename(file)))
         return route.fulfill({status:404});
       const asset = path.join(root,file);
       if (!fs.existsSync(asset)) return route.fulfill({status:404});
@@ -259,8 +263,8 @@ async function test(browser,width,height,mode){
     await page.goto(base+'/mobile/');
     await page.frameLocator('#wealth').frameLocator('#shell').locator('.v168-dashboard').waitFor();
     await page.locator('#openingStatus').waitFor({state:'hidden'});
-    const f = h.frame = page.frames().find(x=>x.url().includes('/releases/v534/index.html'));
-    assert(f,'v534 app opened by mobile launcher');
+    const f = h.frame = page.frames().find(x=>x.url().includes('/releases/' + release + '/index.html'));
+    assert(f,release + ' app opened by mobile launcher');
     const host = f.locator(history);
     let result={};
     if (mode==='healthy') result=await exercise(h,scenario);
