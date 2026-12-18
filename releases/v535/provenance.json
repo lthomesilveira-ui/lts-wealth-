@@ -1,0 +1,6 @@
+{
+  "release": "v535",
+  "base_release": "v534",
+  "scope": "Read-only property sale scenarios with dated payments, redemption costs and anniversary-based savings comparison.",
+  "published_base_immutable": true
+}

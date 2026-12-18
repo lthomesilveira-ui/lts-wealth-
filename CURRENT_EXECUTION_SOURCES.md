@@ -1,5 +1,7 @@
 # Current execution sources
 
+V535 adds a read-only sale comparison inside the existing property detail. Market valuations, history and cash flow remain independent.
+
 V534 Separates vested holdings from the unallocated statement amount. Planning shows sales and releases independently and reconciles estimates by filing year.
 
 V533 Planning history for estimated annual brokerage reserves, isolated from daily cash flow.
