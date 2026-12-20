@@ -1,0 +1,6 @@
+{
+  "release": "v537",
+  "base_release": "v536",
+  "scope": "Show reported investment principal beside confirmed liquidity without changing bank balances or forecasts.",
+  "published_base_immutable": true
+}
