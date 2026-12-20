@@ -1,5 +1,7 @@
 # Current execution sources
 
+V539 separates total resources including investments from funds available immediately. Projected balances retain their existing calculation.
+
 V538 keeps current balances separate from estimated investment resources, with a projection switch, drill-downs and vested income outside bank entries.
 
 V537 shows the reported CDB principal alongside confirmed short-term liquidity. Cash projections keep their existing basis.

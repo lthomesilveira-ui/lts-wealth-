@@ -1,0 +1,6 @@
+{
+  "release": "v539",
+  "base_release": "v538",
+  "scope": "Distinguish resources including investments from immediate liquidity while preserving existing banking, forecast and asset balances.",
+  "published_base_immutable": true
+}

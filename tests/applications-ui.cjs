@@ -148,9 +148,19 @@ async function verify(browser,width,height,withCdb) {
     const banks=f.locator('.v337-banks');
     const current=f.locator('.v168-kpi-section.current');
     const card=current.locator('.v168-kpi').filter({hasText:/Aplicações D0/});
-    const available=current.locator('.v168-kpi').filter({hasText:'Total disponível hoje'}).locator('strong');
+    const summary=current.locator('.v168-kpi').filter({hasText:/Total disponível hoje|Total com aplicações/});
+    const available=summary.locator('strong');
+    async function verifyTotals(reported){
+      assert.equal(await summary.count(),1);
+      assert.equal(await summary.locator('span').first().innerText(),reported?'Total com aplicações':'Total disponível hoje');
+      assert.match(await available.innerText(),reported?/1\.821,45/:/1\.500,00/);
+      const immediate=summary.locator('small');
+      if (reported) assert.match(await immediate.innerText(),/Disponível hoje\s*R\$\s*1\.500,00/);
+      else assert.equal(await immediate.textContent(),'');
+      assert.equal(await summary.evaluate(x=>[x,...x.children].some(n=>n.scrollWidth>n.clientWidth+2)),false);
+    }
     assert.equal(await card.count(),1);
-    assert.match(await available.innerText(),/1\.500,00/);
+    await verifyTotals(withCdb);
     if (withCdb) {
       assert.match(await card.locator('strong').innerText(),/521,45/);
       const initial=await card.innerText();
@@ -170,7 +180,11 @@ async function verify(browser,width,height,withCdb) {
       await more.waitFor({state:'detached'});
       await activate(h,available.locator('..').locator('button.position-open'));
       await more.waitFor();
-      assert.match(await more.innerText(),/CDB fora do caixa imediato/);
+      assert.match(await more.innerText(),/Total disponível hoje\s*R\$\s*1\.500,00/);
+      assert.match(await more.innerText(),/CDB DI Bradesco\s*R\$\s*321,45/);
+      assert.match(await more.innerText(),/Total com aplicações\s*R\$\s*1\.821,45/);
+      assert.match(await more.innerText(),/Liquidez do CDB\s*A confirmar pelo banco/);
+      await capture(h,'total-detail',more);
       await activate(h,more.locator('button'));
       await more.waitFor({state:'detached'});
       assert.ok(await card.isVisible());
@@ -192,6 +206,7 @@ async function verify(browser,width,height,withCdb) {
       await activate(h,toggle);
       await f.waitForFunction(()=>!document.querySelector('.v168-chart input[data-cdb-projection]')?.checked);
       const withoutInvestment=JSON.parse(await chart.getAttribute('data-v244-rows'));
+      await verifyTotals(true);
       for(const [i,row] of withInvestment.entries()){
         if(row.date>=today&&row.base!=null)assert.equal(Math.round((row.base-withoutInvestment[i].base)*100),32145);
       }
@@ -294,7 +309,7 @@ async function verify(browser,width,height,withCdb) {
     await h.page.waitForLoadState('networkidle');
     assert.equal(await banks.locator('.v337-bank-list').innerText(),bankText);
     assert.equal(await apps.count(),withCdb?1:0);
-    assert.match(await available.innerText(),/1\.500,00/);
+    await verifyTotals(withCdb);
     if (!withCdb) {
       const resumeInWealth=width<600;
       if(resumeInWealth)await navigate(f,'Patrimônio');
@@ -306,7 +321,7 @@ async function verify(browser,width,height,withCdb) {
       }
       await card.getByText(/CDB DI Bradesco/).waitFor();
       assert.match(await card.locator('strong').innerText(),/521,45/);
-      assert.match(await available.innerText(),/1\.500,00/);
+      await verifyTotals(true);
       if(!resumeInWealth){
         await navigate(f,'Patrimônio');
         await d0.getByText(/CDB DI Bradesco/).waitFor();
