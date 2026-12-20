@@ -1,0 +1,6 @@
+{
+  "release": "v538",
+  "base_release": "v537",
+  "scope": "Compact balances with on-demand evidence, separate vested income from bank entries and provide an optional principal-only investment forecast.",
+  "published_base_immutable": true
+}

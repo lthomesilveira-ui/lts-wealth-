@@ -1,5 +1,7 @@
 # Current execution sources
 
+V538 keeps current balances separate from estimated investment resources, with a projection switch, drill-downs and vested income outside bank entries.
+
 V537 shows the reported CDB principal alongside confirmed short-term liquidity. Cash projections keep their existing basis.
 
 V536 shows the composition of short-term investments and separates internal contributions from spending.
