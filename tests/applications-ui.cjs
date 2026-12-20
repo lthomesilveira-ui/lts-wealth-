@@ -46,6 +46,8 @@ async function mock(h, withCdb) {
   const cash = fixture.response('lts_browser_cash_today_v242',{});
   cash.as_of = cash.day.date = today;
   cash.day.position_only = true;
+  cash.position_dates={d0:today,fgts:'2026-12-03',brokerage:today};
+  cash.fgts=0;
   cash.bank_positions = [['Itaú','341',900],['Bradesco','237',90],['C6','336',10]]
     .map(([institution,institution_code,balance])=>({institution,institution_code,balance,as_of:today+'T13:55:00Z'}));
   for (const p of cash.bank_positions) cash.day[p.institution].balance=p.balance;
@@ -152,9 +154,25 @@ async function verify(browser,width,height,withCdb) {
     if (withCdb) {
       assert.match(await card.locator('strong').innerText(),/521,45/);
       const initial=await card.innerText();
-      assert.match(initial,/CDB DI Bradesco.*321,45/);
-      assert.match(initial,/Cofrinho Itaú.*200,00/);
-      assert.match(initial,/confirmar/);
+      assert.match(initial,/CDB DI Bradesco[\s\S]*321,45/);
+      assert.match(initial,/Cofrinho Itaú[\s\S]*200,00/);
+      assert.doesNotMatch(initial,/confirmar/);
+      assert.doesNotMatch(await current.innerText(),/CDB a confirmar|Exclui o CDB|Ações disponíveis \+|Saldo atual a confirmar|Saldo informado pelos bancos/);
+      const fgts=current.locator('.v168-kpi').filter({hasText:'FGTS'});
+      assert.match(await fgts.innerText(),/0,00/);
+      assert.match(await fgts.innerText(),/03\/12\/2026/);
+      await activate(h,card.locator('button.position-open'));
+      const more=f.locator('dialog.position-dialog');
+      await more.waitFor();
+      assert.match(await more.innerText(),/A confirmar pelo banco/);
+      await capture(h,'applications-detail',more);
+      await activate(h,more.locator('button'));
+      await more.waitFor({state:'detached'});
+      await activate(h,available.locator('..').locator('button.position-open'));
+      await more.waitFor();
+      assert.match(await more.innerText(),/CDB fora do caixa imediato/);
+      await activate(h,more.locator('button'));
+      await more.waitFor({state:'detached'});
       assert.ok(await card.isVisible());
       assert.ok((await card.boundingBox()).height<height/3);
       assert.equal(await card.evaluate(x=>[x,...x.children].some(n=>n.scrollWidth>n.clientWidth+2)),false);
@@ -166,6 +184,18 @@ async function verify(browser,width,height,withCdb) {
     assert.match(bankText,/1\.000,00/);
     assert.match(bankText,/90,00/);
     assert.equal(await banks.locator('details[open]').count(),0);
+    await capture(h,'default-dashboard');
+    const toggle=f.locator('.v168-chart input[data-cdb-projection]');
+    if(withCdb){
+      await toggle.waitFor();assert.equal(await toggle.isChecked(),true);
+      const withInvestment=JSON.parse(await chart.getAttribute('data-v244-rows'));
+      await activate(h,toggle);
+      await f.waitForFunction(()=>!document.querySelector('.v168-chart input[data-cdb-projection]')?.checked);
+      const withoutInvestment=JSON.parse(await chart.getAttribute('data-v244-rows'));
+      for(const [i,row] of withInvestment.entries()){
+        if(row.date>=today&&row.base!=null)assert.equal(Math.round((row.base-withoutInvestment[i].base)*100),32145);
+      }
+    }else assert.equal(await toggle.count(),0);
     const chartHash=digest(await chart.getAttribute('data-v244-rows'));
     await capture(h,'dashboard');
     const apps=f.locator('[data-applications]');
@@ -300,7 +330,7 @@ async function verify(browser,width,height,withCdb) {
       for(const [width,height] of [[393,852],[1366,900]]) {
         const absence=await verify(browser,width,height,false);
         const reported=await verify(browser,width,height,true);
-        assert.deepEqual(reported,absence,'bank balances, projections and cash must not contain pending capital');
+        assert.deepEqual(reported,absence,'without the scenario the bank balances, forecasts and cash must match');
       }
     } finally {await browser.close();}
   }
