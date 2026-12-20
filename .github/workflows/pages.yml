@@ -35,7 +35,7 @@ jobs:
       - name: Verify release assets and protected history
         run: |
           node .github/scripts/lts_v536_release_contract.cjs
-          node .github/scripts/lts_v535_release_contract.cjs
+          LTS_MOBILE_RELEASE=v536 node .github/scripts/lts_v535_release_contract.cjs
           node tests/sale-model.test.cjs
           node .github/scripts/lts_v474_review_test.cjs
           node .github/scripts/lts_v471_projection_test.cjs
