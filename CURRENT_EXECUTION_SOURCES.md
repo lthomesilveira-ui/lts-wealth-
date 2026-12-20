@@ -1,5 +1,7 @@
 # Current execution sources
 
+V536 shows the composition of short-term investments and separates internal contributions from spending.
+
 V535 adds a read-only sale comparison inside the existing property detail. Market valuations, history and cash flow remain independent.
 
 V534 Separates vested holdings from the unallocated statement amount. Planning shows sales and releases independently and reconciles estimates by filing year.
