@@ -158,6 +158,7 @@ async function verify(browser,width,height,withCdb) {
       if (reported) assert.match(await immediate.innerText(),/Disponível hoje\s*R\$\s*1\.500,00/);
       else assert.equal(await immediate.textContent(),'');
       assert.equal(await summary.evaluate(x=>[x,...x.children].some(n=>n.scrollWidth>n.clientWidth+2)),false);
+      if(width<600)assert.ok(await summary.evaluate(x=>x.ownerDocument.documentElement.scrollWidth<=x.ownerDocument.defaultView.innerWidth+2));
     }
     assert.equal(await card.count(),1);
     await verifyTotals(withCdb);

@@ -71,6 +71,7 @@
       bound.add(doc);
       const style=node('style',[
         '.v168-dashboard,.v168-dashboard>.v168-kpi-section.current{grid-template-columns:minmax(0,1fr);min-width:0}',
+        '.v168-dashboard #ltsClassificationNotice{white-space:normal!important;overflow-wrap:anywhere;min-width:0;max-width:100%}',
         '.v168-dashboard .current .v168-kpi{position:relative;min-width:0;overflow-wrap:anywhere}',
         '.v168-dashboard .current .v168-kpi>span{padding-right:16px;display:block}',
         '.v168-dashboard .current .v168-kpi>small:empty{display:none}',
