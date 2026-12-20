@@ -49,7 +49,8 @@ async function mock(h, withCdb) {
   cash.bank_positions = [['Itaú','341',900],['Bradesco','237',90],['C6','336',10]]
     .map(([institution,institution_code,balance])=>({institution,institution_code,balance,as_of:today+'T13:55:00Z'}));
   for (const p of cash.bank_positions) cash.day[p.institution].balance=p.balance;
-  if (withCdb) cash.reported_cdb=cdb;
+  h.reportInvestment=()=>{cash.reported_cdb=cdb;};
+  if (withCdb) h.reportInvestment();
   const flags = {complete:true,source_complete:true,source_revision:'synthetic',source_epoch:1};
   await h.ctx.route('**/*', async route=>{
     const req = route.request(), url = new URL(req.url()), name = path.basename(url.pathname);
@@ -110,6 +111,24 @@ async function capture(h, tag, focus) {
   assert.deepEqual(overflow,[],tag+' must fit viewport');
   if (out) await h.page.screenshot({path:path.join(out,h.tag+'-'+tag+'.png')});
 }
+// Mock returning to a same-day active signed-in session after three hours.
+async function resumeSession(page) {
+  for(const frame of page.frames()) await frame.evaluate(()=>{
+    Object.defineProperty(document,'visibilityState',{get:()=>'hidden',configurable:true});
+    Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  for(const frame of page.frames()) await frame.evaluate(()=>{
+    const prev=Date, elapsed=3*3600000, then=Date.now()+elapsed,initial=performance.now.bind(performance);
+    window.Date=class extends prev{constructor(...a){super(...(a.length?a:[then]))}static now(){return then}};
+    Object.defineProperty(performance,'now',{value:()=>initial()+elapsed,configurable:true});
+    Object.defineProperty(document,'visibilityState',{get:()=>'visible',configurable:true});
+    Object.defineProperty(document,'hidden',{get:()=>false,configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+    window.dispatchEvent(new Event('focus'));
+  });
+}
 // Compare identical bank and savings positions, varying only one reported investment.
 async function verify(browser,width,height,withCdb) {
   const h = await setup(browser,width,height,today+'T14:00:00Z');
@@ -125,6 +144,24 @@ async function verify(browser,width,height,withCdb) {
     await chart.waitFor();
     await h.page.waitForLoadState('networkidle');
     const banks=f.locator('.v337-banks');
+    const current=f.locator('.v168-kpi-section.current');
+    const card=current.locator('.v168-kpi').filter({hasText:/Aplicações D0/});
+    const available=current.locator('.v168-kpi').filter({hasText:'Total disponível hoje'}).locator('strong');
+    assert.equal(await card.count(),1);
+    assert.match(await available.innerText(),/1\.500,00/);
+    if (withCdb) {
+      assert.match(await card.locator('strong').innerText(),/521,45/);
+      const initial=await card.innerText();
+      assert.match(initial,/CDB DI Bradesco.*321,45/);
+      assert.match(initial,/Cofrinho Itaú.*200,00/);
+      assert.match(initial,/confirmar/);
+      assert.ok(await card.isVisible());
+      assert.ok((await card.boundingBox()).height<height/3);
+      assert.equal(await card.evaluate(x=>[x,...x.children].some(n=>n.scrollWidth>n.clientWidth+2)),false);
+    } else {
+      assert.match(await card.locator('strong').innerText(),/200,00/);
+      assert.doesNotMatch(await card.innerText(),/CDB DI/);
+    }
     const bankText=await banks.locator('.v337-bank-list').innerText();
     assert.match(bankText,/1\.000,00/);
     assert.match(bankText,/90,00/);
@@ -184,6 +221,19 @@ async function verify(browser,width,height,withCdb) {
     await h.page.keyboard.press('Escape');
     await f.waitForFunction(()=>!document.querySelector('details.v382-tools').open);
 
+    if (withCdb) {
+      await activate(h,f.locator('[data-a="Bradesco"]:visible').first());
+      await f.waitForFunction(()=>ACC==='Bradesco'&&!FLOWLOADING);
+      const options=f.locator('details.v382-tools');
+      await activate(h,options.locator(':scope>summary'));
+      const bradesco=options.locator('#v402-d01-origin');
+      await bradesco.waitFor();
+      assert.match(await bradesco.locator('summary').innerText(),/CDB DI Bradesco.*321,45/);
+      await activate(h,bradesco.locator('summary'));
+      assert.match(await bradesco.innerText(),/Fora do saldo disponível/);
+      await capture(h,'flow-bradesco',bradesco);
+      await h.page.keyboard.press('Escape');
+    }
     await navigate(f,'Patrimônio');
     const report=f.locator('.v168-wealth');
     const d0=report.locator('[data-wealth-detail="d0"]');
@@ -214,6 +264,24 @@ async function verify(browser,width,height,withCdb) {
     await h.page.waitForLoadState('networkidle');
     assert.equal(await banks.locator('.v337-bank-list').innerText(),bankText);
     assert.equal(await apps.count(),withCdb?1:0);
+    assert.match(await available.innerText(),/1\.500,00/);
+    if (!withCdb) {
+      const resumeInWealth=width<600;
+      if(resumeInWealth)await navigate(f,'Patrimônio');
+      h.reportInvestment();
+      await resumeSession(h.page);
+      if(resumeInWealth){
+        await d0.getByText(/CDB DI Bradesco/).waitFor();
+        await navigate(f,'Dashboard');
+      }
+      await card.getByText(/CDB DI Bradesco/).waitFor();
+      assert.match(await card.locator('strong').innerText(),/521,45/);
+      assert.match(await available.innerText(),/1\.500,00/);
+      if(!resumeInWealth){
+        await navigate(f,'Patrimônio');
+        await d0.getByText(/CDB DI Bradesco/).waitFor();
+      }
+    }
     assert.deepEqual(h.writes,[]);
     assert.deepEqual(h.errors,[]);
     console.log(h.tag,'verified',values.replace(/\s+/g,' '));

@@ -1,5 +1,7 @@
 # Current execution sources
 
+V537 shows the reported CDB principal alongside confirmed short-term liquidity. Cash projections keep their existing basis.
+
 V536 shows the composition of short-term investments and separates internal contributions from spending.
 
 V535 adds a read-only sale comparison inside the existing property detail. Market valuations, history and cash flow remain independent.
