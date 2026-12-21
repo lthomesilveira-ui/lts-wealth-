@@ -1,5 +1,7 @@
 # Current execution sources
 
+V543 keeps investment cards compact. The details distinguish dated net balances from withdrawal limits and account debits. Active views recheck for new Open Finance positions without starting a provider sync.
+
 V542 reads a single dated investment portfolio for cash, projections and wealth. It distinguishes documented purchases, net valuations, immediately available funds and restricted balances. The earlier single-position field remains a fallback for older responses.
 
 V541 checks the identity, category and selected person in the card response. A confirmed purchase remains visible while the list refreshes, even after the last card is resolved.
