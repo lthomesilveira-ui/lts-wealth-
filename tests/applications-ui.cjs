@@ -3,7 +3,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
 const {chromium, webkit} = require('playwright');
 const base = process.env.LTS_BROWSER_BASE = 'http://127.0.0.1:8788';
 const {setup} = require('../.github/scripts/lts_v382_browser.cjs');
@@ -13,7 +12,6 @@ const awards = require('../.github/scripts/lts_v411_rsu_fixtures.cjs');
 const {release} = require('../mobile/current.json');
 const out = process.env.LTS_SCREENSHOTS;
 if (out) fs.mkdirSync(out, {recursive:true});
-const digest = value => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const leak = /\b(?:RPC|backend|payload|sqlstate|source_ref|source_fingerprint|cache|stack trace|undefined|NaN|Infinity|lts_\w+|\w+_v536)\b/i;
 const today = '2026-12-18';
 const cdb = {
@@ -51,7 +49,7 @@ async function mock(h, withCdb) {
   cash.bank_positions = [['Itaú','341',900],['Bradesco','237',90],['C6','336',10]]
     .map(([institution,institution_code,balance])=>({institution,institution_code,balance,as_of:today+'T13:55:00Z'}));
   for (const p of cash.bank_positions) cash.day[p.institution].balance=p.balance;
-  h.reportInvestment=()=>{cash.reported_cdb=cdb;};
+  h.reportInvestment=()=>{cash.reported_cdb=h.page.viewportSize().width<600?{...cdb,bank_status:'POSTED'}:cdb;};
   if (withCdb) h.reportInvestment();
   const flags = {complete:true,source_complete:true,source_revision:'synthetic',source_epoch:1};
   await h.ctx.route('**/*', async route=>{
@@ -176,6 +174,7 @@ async function verify(browser,width,height,withCdb) {
       const more=f.locator('dialog.position-dialog');
       await more.waitFor();
       assert.match(await more.innerText(),/A confirmar pelo banco/);
+      assert.match(await more.innerText(),width<600?/Efetivada/:/Efetivação a confirmar/);
       await capture(h,'applications-detail',more);
       await activate(h,more.locator('button'));
       await more.waitFor({state:'detached'});
@@ -200,40 +199,15 @@ async function verify(browser,width,height,withCdb) {
     assert.match(bankText,/90,00/);
     assert.equal(await banks.locator('details[open]').count(),0);
     await capture(h,'default-dashboard');
-    const toggle=f.locator('.v168-chart input[data-cdb-projection]');
-    if(withCdb){
-      await toggle.waitFor();assert.equal(await toggle.isChecked(),true);
-      const withInvestment=JSON.parse(await chart.getAttribute('data-v244-rows'));
-      await activate(h,toggle);
-      await f.waitForFunction(()=>!document.querySelector('.v168-chart input[data-cdb-projection]')?.checked);
-      const withoutInvestment=JSON.parse(await chart.getAttribute('data-v244-rows'));
-      await verifyTotals(true);
-      for(const [i,row] of withInvestment.entries()){
-        if(row.date>=today&&row.base!=null)assert.equal(Math.round((row.base-withoutInvestment[i].base)*100),32145);
-      }
-    }else assert.equal(await toggle.count(),0);
-    const chartHash=digest(await chart.getAttribute('data-v244-rows'));
-    await capture(h,'dashboard');
+    const toggles=f.locator('[data-cdb-projection]');
     const apps=f.locator('[data-applications]');
-    if(withCdb) {
-      await apps.waitFor();
-      assert.equal(await apps.count(),1);
-      assert((await apps.boundingBox()).height<height/3);
-      const summary=apps.locator(':scope>summary');
-      if(await summary.count()) {
-        assert.equal(await apps.evaluate(e=>e.open),false);
-        await activate(h,summary);
-      }
-      const composition=await apps.innerText();
-      assert.match(composition,/Cofrinho/i);
-      assert.match(composition,/\b200,00/);
-      assert.match(composition,/321,45/);
-      assert.match(composition,/521,45/);
-      assert.match(composition,/16\/12\/2026/);
-      assert.match(composition,/CDB DI/i);
-      assert.match(composition,/pendente|confirmar|confirmação/i);
-      await capture(h,'dashboard-applications',apps);
-    } else assert.doesNotMatch(await f.locator('body').innerText(),/321,45|521,45/);
+    assert.equal(await toggles.count(),0);
+    assert.equal(await apps.count(),0,'investment detail is already available in the D0/D1 card');
+    assert.equal(await f.locator('#v242ChartYear').count(),1);
+    const chartRows=JSON.parse(await chart.getAttribute('data-v244-rows'));
+    assert.ok(chartRows.some(r=>r.date>=today&&r.base!=null));
+    await capture(h,'dashboard',chart);
+    if(!withCdb)assert.doesNotMatch(await f.locator('body').innerText(),/321,45|521,45/);
 
     await navigate(f,'Fluxo Diário');
     await f.waitForFunction(()=>!FLOWLOADING&&FLOWQ?.from);
@@ -241,13 +215,14 @@ async function verify(browser,width,height,withCdb) {
     const row=f.locator('#d-'+today);
     const amounts=await row.innerText();
     assert.match(amounts,/1\.000,00/);
-    assert.match(amounts,/(?<![.\d])200,00/);
-    assert.match(amounts,/1\.200,00/);
-    assert.doesNotMatch(amounts,/321,45|521,45/);
+    assert.match(amounts,withCdb?/(?<![.\d])521,45/ : /(?<![.\d])200,00/);
+    assert.match(amounts,withCdb?/1\.521,45/ : /1\.200,00/);
+    assert.doesNotMatch(amounts,/(?<![.\d])321,45/);
+    assert.equal(await toggles.count(),0);
     const tools=f.locator('details.v382-tools');
     assert.equal(await tools.evaluate(el=>el.open),false);
     assert((await f.locator('.flow-sticky-controls').boundingBox()).height<240);
-    await capture(h,'flow');
+    await capture(h,'flow',row);
     await activate(h,tools.locator(':scope>summary'));
     const breakdown=tools.locator('#v402-d01-origin');
     await activate(h,breakdown.locator(':scope>summary'));
@@ -255,7 +230,8 @@ async function verify(browser,width,height,withCdb) {
     const text=await breakdown.innerText();
     assert.match(text,/Cofrinho/i);
     assert.match(text,/(?<![.\d])200,00/);
-    assert.match(text,/1\.200,00/);
+    assert.match(text,withCdb?/1\.521,45/ : /1\.200,00/);
+    assert.equal(await toggles.count(),0);
     if(withCdb) {
       assert.match(text,/CDB DI/i);
       assert.match(text,/321,45/);
@@ -272,12 +248,10 @@ async function verify(browser,width,height,withCdb) {
       await f.waitForFunction(()=>ACC==='Bradesco'&&!FLOWLOADING);
       const options=f.locator('details.v382-tools');
       await activate(h,options.locator(':scope>summary'));
-      const bradesco=options.locator('#v402-d01-origin');
-      await bradesco.waitFor();
-      assert.match(await bradesco.locator('summary').innerText(),/CDB DI Bradesco.*321,45/);
-      await activate(h,bradesco.locator('summary'));
-      assert.match(await bradesco.innerText(),/Fora do saldo disponível/);
-      await capture(h,'flow-bradesco',bradesco);
+      assert.equal(await toggles.count(),0);
+      assert.equal(await f.locator('#v402-d01-origin').count(),0);
+      assert.doesNotMatch(await f.locator('#d-'+today).innerText(),/321,45|521,45/);
+      await capture(h,'flow-bradesco',options);
       await h.page.keyboard.press('Escape');
     }
     await navigate(f,'Patrimônio');
@@ -309,7 +283,7 @@ async function verify(browser,width,height,withCdb) {
     await chart.waitFor();
     await h.page.waitForLoadState('networkidle');
     assert.equal(await banks.locator('.v337-bank-list').innerText(),bankText);
-    assert.equal(await apps.count(),withCdb?1:0);
+    assert.equal(await apps.count(),0);
     await verifyTotals(withCdb);
     if (!withCdb) {
       const resumeInWealth=width<600;
@@ -331,7 +305,7 @@ async function verify(browser,width,height,withCdb) {
     assert.deepEqual(h.writes,[]);
     assert.deepEqual(h.errors,[]);
     console.log(h.tag,'verified',values.replace(/\s+/g,' '));
-    return {bankText,chartHash,amounts};
+    return {bankText,chartRows};
   } catch(error) {
     console.error(h.tag,h.errors,h.writes,(await h.frame?.locator('body').innerText({timeout:600}).catch(()=>''))?.slice(0,2200));
     throw error;
@@ -346,7 +320,16 @@ async function verify(browser,width,height,withCdb) {
       for(const [width,height] of [[393,852],[1366,900]]) {
         const absence=await verify(browser,width,height,false);
         const reported=await verify(browser,width,height,true);
-        assert.deepEqual(reported,absence,'without the scenario the bank balances, forecasts and cash must match');
+        assert.equal(reported.bankText,absence.bankText);
+        assert.equal(reported.chartRows.length,absence.chartRows.length);
+        for(const [i,row] of reported.chartRows.entries()){
+          const before=absence.chartRows[i];
+          assert.equal(row.date,before.date);
+          for(const key of ['base','vested','fgts']){
+            if(before[key]==null)assert.equal(row[key],before[key]);
+            else assert.equal(Math.round(row[key]*100)-Math.round(before[key]*100),row.date>=today?32145:0,key);
+          }
+        }
       }
     } finally {await browser.close();}
   }

@@ -1,5 +1,7 @@
 # Current execution sources
 
+V540 keeps confirmed expense decisions visible while other lists refresh. Consolidated projections include short-term investments together, with bank balances and historical values preserved.
+
 V539 separates total resources including investments from funds available immediately. Projected balances retain their existing calculation.
 
 V538 keeps current balances separate from estimated investment resources, with a projection switch, drill-downs and vested income outside bank entries.
