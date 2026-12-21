@@ -1,0 +1,6 @@
+{
+  "release": "v543",
+  "base_release": "v542",
+  "scope": "Show the latest available net investment balances from Open Finance. Keep the main card concise and show the valuation basis in the investment details.",
+  "published_base_immutable": true
+}
