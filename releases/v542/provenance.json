@@ -1,0 +1,6 @@
+{
+  "release": "v542",
+  "base_release": "v541",
+  "scope": "Support investment positions across product types and institutions. Separate confirmed D0/D1 liquidity from positions with longer or unverified redemption terms.",
+  "published_base_immutable": true
+}

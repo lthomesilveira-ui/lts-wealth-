@@ -18,6 +18,24 @@ const cdb = {
   name:'CDB DI Bradesco', amount_brl:321.45, application_date:'2026-12-16',
   bank_status:'PENDING', source_date:today, liquidity_confirmed:false
 };
+const locked = {
+  key:'teste2', name:'Fundo Horizonte', amount_brl:180, application_date:'2026-12-11',
+  source_date:today, due_date:'2028-09-22', basis:'net', bank_status:'ACTIVE',
+  term:'locked', available_brl:0, short_brl:0, immediate_brl:0
+};
+function portfolio(position) {
+  // The old response field deliberately coexists with the same holding here.
+  // The fund belongs only in wealth, never in short-term resources.
+  return {
+    positions:[{
+      key:'teste1', name:position.name, amount_brl:position.amount_brl,
+      application_date:position.application_date, source_date:position.source_date,
+      bank_status:position.bank_status, basis:'principal', term:'D0/D1',
+      available_brl:null, short_brl:position.amount_brl, immediate_brl:0
+    }, locked],
+    total_brl:501.45, short_brl:321.45, immediate_brl:0, review_count:0
+  };
+}
 function positions(cash) {
   const j = wealth();
   j.as_of = j.financing.summary.as_of = today;
@@ -28,7 +46,7 @@ function positions(cash) {
   j.rsu_summary = {available_total_brl:300};
   j.pensions = {positions:[],total_gross_brl:500};
   j.fgts_position = {status:'dated_documentary_position',balance_brl:500,balance_as_of:today};
-  const gross = 47500 + (cash.reported_cdb?.amount_brl ?? 0);
+  const gross = 47500 + (cash.investment_book?.total_brl ?? cash.reported_cdb?.amount_brl ?? 0);
   j.wealth_v167.assets_central_including_pensions = gross;
   j.wealth_v167.net_worth_central_including_pensions = gross - 14500;
   for (const loan of j.financing.summary.commitments) {
@@ -50,7 +68,17 @@ async function mock(h, withCdb) {
     .map(([institution,institution_code,balance])=>({institution,institution_code,balance,as_of:today+'T13:55:00Z'}));
   for (const p of cash.bank_positions) cash.day[p.institution].balance=p.balance;
   h.reportInvestment=()=>{cash.reported_cdb=h.page.viewportSize().width<600?{...cdb,bank_status:'POSTED'}:cdb;};
-  if (withCdb) h.reportInvestment();
+  if (withCdb) {
+    h.reportInvestment();
+    cash.investment_book=portfolio(cash.reported_cdb);
+    // Only the portfolio changes on resume. A legacy response can lag behind.
+    h.updatePortfolio=()=>{
+      const position={...cash.investment_book.positions[0], basis:'net', bank_status:'ACTIVE',
+        term:'D0', amount_brl:218.60, available_brl:204.15, short_brl:204.15, immediate_brl:204.15};
+      cash.investment_book={positions:[position,locked],total_brl:398.60,short_brl:204.15,
+        immediate_brl:204.15,review_count:0};
+    };
+  }
   const flags = {complete:true,source_complete:true,source_revision:'synthetic',source_epoch:1};
   await h.ctx.route('**/*', async route=>{
     const req = route.request(), url = new URL(req.url()), name = path.basename(url.pathname);
@@ -100,7 +128,7 @@ async function capture(h, tag, focus) {
   if (focus) await focus.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   assert.doesNotMatch(await f.locator('body').innerText(),leak);
   const overflow = await f.evaluate(()=>{
-    const nodes = document.querySelectorAll('html,dialog[open],[data-applications],#v402-d01-origin,[data-wealth-detail="d0"]');
+    const nodes = document.querySelectorAll('html,dialog[open],[data-applications],#v402-d01-origin,[data-wealth-detail="d0"],[data-wealth-detail="otherInvestments"]');
     return Array.from(nodes).filter(n=>{
       const r=n.getBoundingClientRect();
       if (!r.width || !r.height) return false;
@@ -129,7 +157,7 @@ async function resumeSession(page) {
     window.dispatchEvent(new Event('focus'));
   });
 }
-// Compare identical bank and savings positions, varying only one reported investment.
+// Same bank and savings, with and without a short-term holding and a locked fund.
 async function verify(browser,width,height,withCdb) {
   const h = await setup(browser,width,height,today+'T14:00:00Z');
   h.tag=[browser.browserType().name(),width,withCdb?'reported':'absent'].join('-');
@@ -148,6 +176,15 @@ async function verify(browser,width,height,withCdb) {
     const card=current.locator('.v168-kpi').filter({hasText:/Aplicações D0/});
     const summary=current.locator('.v168-kpi').filter({hasText:/Total disponível hoje|Total com aplicações/});
     const available=summary.locator('strong');
+    const checkPrincipal=async()=>{
+      const initial=await card.innerText();
+      assert.match(initial,/CDB DI Bradesco[\s\S]*321,45/);
+      assert.match(initial,/Cofrinho Itaú[\s\S]*200,00/);
+      assert.match(initial,width<600?/valor aplicado/i:/em processamento/i);
+      assert.doesNotMatch(initial,/confirmar|🕒|⏳|⏱|⌚|🕐/i);
+      assert.equal(await card.locator('.position-line i,[aria-label="Liquidez a confirmar"],[title="Liquidez a confirmar"]').count(),0);
+      assert.doesNotMatch(await current.innerText(),/Fundo Horizonte|(?<![.\d])180,00/);
+    };
     async function verifyTotals(reported){
       assert.equal(await summary.count(),1);
       assert.equal(await summary.locator('span').first().innerText(),reported?'Total com aplicações':'Total disponível hoje');
@@ -162,10 +199,7 @@ async function verify(browser,width,height,withCdb) {
     await verifyTotals(withCdb);
     if (withCdb) {
       assert.match(await card.locator('strong').innerText(),/521,45/);
-      const initial=await card.innerText();
-      assert.match(initial,/CDB DI Bradesco[\s\S]*321,45/);
-      assert.match(initial,/Cofrinho Itaú[\s\S]*200,00/);
-      assert.doesNotMatch(initial,/confirmar/);
+      await checkPrincipal();
       assert.doesNotMatch(await current.innerText(),/CDB a confirmar|Exclui o CDB|Ações disponíveis \+|Saldo atual a confirmar|Saldo informado pelos bancos/);
       const fgts=current.locator('.v168-kpi').filter({hasText:'FGTS'});
       assert.match(await fgts.innerText(),/0,00/);
@@ -173,17 +207,22 @@ async function verify(browser,width,height,withCdb) {
       await activate(h,card.locator('button.position-open'));
       const more=f.locator('dialog.position-dialog');
       await more.waitFor();
-      assert.match(await more.innerText(),/A confirmar pelo banco/);
-      assert.match(await more.innerText(),width<600?/Efetivada/:/Efetivação a confirmar/);
+      const appText=await more.innerText();
+      assert.match(appText,width<600?/Efetivada/:/Efetivação a confirmar/);
+      if (width<600) {
+        assert.match(appText,/Saldo líquido[\s\S]*Não informado pelo banco/i);
+        assert.match(appText,/D0\/D1 informado/i);
+      }
+      assert.doesNotMatch(appText,/Fundo Horizonte/);
       await capture(h,'applications-detail',more);
       await activate(h,more.locator('button'));
       await more.waitFor({state:'detached'});
       await activate(h,available.locator('..').locator('button.position-open'));
       await more.waitFor();
-      assert.match(await more.innerText(),/Total disponível hoje\s*R\$\s*1\.500,00/);
+      assert.match(await more.innerText(),/(?:Total )?disponível hoje\s*R\$\s*1\.500,00/i);
       assert.match(await more.innerText(),/CDB DI Bradesco\s*R\$\s*321,45/);
       assert.match(await more.innerText(),/Total com aplicações\s*R\$\s*1\.821,45/);
-      assert.match(await more.innerText(),/Liquidez do CDB\s*A confirmar pelo banco/);
+      assert.doesNotMatch(await more.innerText(),/Fundo Horizonte|(?<![.\d])180,00/);
       await capture(h,'total-detail',more);
       await activate(h,more.locator('button'));
       await more.waitFor({state:'detached'});
@@ -237,7 +276,9 @@ async function verify(browser,width,height,withCdb) {
       assert.match(text,/321,45/);
       assert.match(text,/521,45/);
       assert.match(text,/16\/12\/2026/);
-      assert.match(text,/pendente|confirmar|confirmação/i);
+      assert.match(text,/Saldo líquido não informado pelo banco/i);
+      assert.match(text,width<600?/Efetivada/:/Efetivação a confirmar/);
+      assert.doesNotMatch(text,/Fundo Horizonte|(?<![.\d])180,00/);
     } else assert.doesNotMatch(text,/321,45|521,45/);
     await capture(h,'flow-composition',breakdown);
     await h.page.keyboard.press('Escape');
@@ -260,8 +301,8 @@ async function verify(browser,width,height,withCdb) {
     await d0.waitFor();
     await h.page.waitForLoadState('networkidle');
     assert.match(await d0.innerText(),withCdb?/521,45/:/200,00/);
-    assert.match(await report.locator('[data-wealth-detail="net"]').innerText(),withCdb?/33\.321,45/:/33\.000,00/);
-    assert.match(await report.locator('[data-wealth-detail="assets"]').innerText(),withCdb?/47\.821,45/:/47\.500,00/);
+    assert.match(await report.locator('[data-wealth-detail="net"]').innerText(),withCdb?/33\.501,45/:/33\.000,00/);
+    assert.match(await report.locator('[data-wealth-detail="assets"]').innerText(),withCdb?/48\.001,45/:/47\.500,00/);
     assert.match(await report.locator('[data-wealth-detail="cash"]').innerText(),/1\.000,00/);
     await capture(h,'wealth',d0);
     await activate(h,d0);
@@ -273,12 +314,29 @@ async function verify(browser,width,height,withCdb) {
       assert.match(values,/Cofrinho/i);
       assert.match(values,/321,45/);
       assert.match(values,/521,45/);
-      assert.match(values,/pendente|confirmar|confirmação/i);
+      assert.match(values,/Saldo líquido não informado pelo banco/i);
+      assert.match(values,width<600?/Efetivada/:/Efetivação a confirmar/);
       assert.match(values,/16\/12\/2026/);
+      assert.doesNotMatch(values,/Fundo Horizonte|(?<![.\d])180,00/);
     } else assert.doesNotMatch(values,/321,45/);
     await capture(h,'wealth-composition',detail);
     await detail.getByRole('button',{name:'Fechar',exact:true}).click();
     await detail.waitFor({state:'detached'});
+    const other=report.locator('[data-wealth-detail="otherInvestments"]');
+    assert.equal(await other.count(),withCdb?1:0);
+    if (withCdb) {
+      assert.match(await other.innerText(),/180,00/);
+      await activate(h,other);
+      await detail.waitFor();
+      const fundText=await detail.innerText();
+      assert.match(fundText,/Fundo Horizonte/);
+      assert.match(fundText,/180,00/);
+      assert.match(fundText,/22\/09\/2028/);
+      assert.doesNotMatch(fundText,/CDB DI Bradesco|321,45/);
+      await capture(h,'wealth-locked',detail);
+      await detail.getByRole('button',{name:'Fechar',exact:true}).click();
+      await detail.waitFor({state:'detached'});
+    }
     await navigate(f,'Dashboard');
     await chart.waitFor();
     await h.page.waitForLoadState('networkidle');
@@ -286,6 +344,7 @@ async function verify(browser,width,height,withCdb) {
     assert.equal(await apps.count(),0);
     await verifyTotals(withCdb);
     if (!withCdb) {
+      // A pre-upgrade session can still supply only the older response field.
       const resumeInWealth=width<600;
       if(resumeInWealth)await navigate(f,'Patrimônio');
       h.reportInvestment();
@@ -296,11 +355,40 @@ async function verify(browser,width,height,withCdb) {
       }
       await card.getByText(/CDB DI Bradesco/).waitFor();
       assert.match(await card.locator('strong').innerText(),/521,45/);
+      await checkPrincipal();
       await verifyTotals(true);
       if(!resumeInWealth){
         await navigate(f,'Patrimônio');
         await d0.getByText(/CDB DI Bradesco/).waitFor();
       }
+    } else {
+      // A dated net position replaces the principal. Only the withdrawable
+      // slice joins short-term resources, even if the rest belongs to the owner.
+      h.updatePortfolio();
+      await resumeSession(h.page);
+      await card.locator('strong').filter({hasText:/404,15/}).waitFor();
+      await h.page.waitForLoadState('networkidle');
+      assert.match(await card.innerText(),/CDB DI Bradesco[\s\S]*204,15/);
+      assert.doesNotMatch(await card.innerText(),/321,45|Em processamento|Valor aplicado/);
+      assert.match(await available.innerText(),/1\.704,15/);
+      assert.match(await summary.locator('small').innerText(),/Disponível hoje\s*R\$\s*1\.704,15/);
+      assert.equal(await banks.locator('.v337-bank-list').innerText(),bankText);
+      await capture(h,'portfolio-update',card);
+      await navigate(f,'Patrimônio');
+      await d0.filter({hasText:/404,15/}).waitFor();
+      assert.match(await report.locator('[data-wealth-detail="net"]').innerText(),/33\.398,60/);
+      assert.match(await report.locator('[data-wealth-detail="assets"]').innerText(),/47\.898,60/);
+      assert.match(await other.innerText(),/194,45/);
+      await activate(h,other);
+      await detail.waitFor();
+      const rest=await detail.innerText();
+      assert.match(rest,/Fundo Horizonte/);
+      assert.match(rest,/CDB DI Bradesco/);
+      assert.match(rest,/Parcela fora de D0\/D1\s*R\$\s*14,45/);
+      assert.match(rest,/Posição total\s*R\$\s*218,60/);
+      await capture(h,'wealth-partial',detail);
+      await detail.getByRole('button',{name:'Fechar',exact:true}).click();
+      await detail.waitFor({state:'detached'});
     }
     assert.deepEqual(h.writes,[]);
     assert.deepEqual(h.errors,[]);

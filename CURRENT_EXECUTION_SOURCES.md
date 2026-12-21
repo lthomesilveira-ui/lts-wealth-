@@ -1,5 +1,7 @@
 # Current execution sources
 
+V542 reads a single dated investment portfolio for cash, projections and wealth. It distinguishes documented purchases, net valuations, immediately available funds and restricted balances. The earlier single-position field remains a fallback for older responses.
+
 V541 checks the identity, category and selected person in the card response. A confirmed purchase remains visible while the list refreshes, even after the last card is resolved.
 
 V540 keeps confirmed expense decisions visible while other lists refresh. Consolidated projections include short-term investments together, with bank balances and historical values preserved.
