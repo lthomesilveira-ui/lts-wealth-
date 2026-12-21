@@ -163,7 +163,7 @@ async function run(browser,width,height,target,baseline) {
     if(index<0)return route.fulfill({status:409,json:{message:'Repeated'}});
     resolved.unshift({...orders[index],category:body.p_category,beneficiary:body.p_beneficiary});
     orders.splice(index,1);
-    return route.fulfill({json:{ok:true}});
+    return route.fulfill({json:{ok:true,source_id:body.p_source_id,category:body.p_category,beneficiary:body.p_beneficiary}});
   });
   async function waitForFailedCheck(){
     // Initial selection of Updates starts its own scheduled refresh after first paint.

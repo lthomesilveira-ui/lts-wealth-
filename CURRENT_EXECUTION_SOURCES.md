@@ -1,5 +1,7 @@
 # Current execution sources
 
+V541 checks the identity, category and selected person in the card response. A confirmed purchase remains visible while the list refreshes, even after the last card is resolved.
+
 V540 keeps confirmed expense decisions visible while other lists refresh. Consolidated projections include short-term investments together, with bank balances and historical values preserved.
 
 V539 separates total resources including investments from funds available immediately. Projected balances retain their existing calculation.
