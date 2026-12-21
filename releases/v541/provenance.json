@@ -1,0 +1,6 @@
+{
+  "release": "v541",
+  "base_release": "v540",
+  "scope": "Verify each card receipt against the submitted choice and retain confirmation independently of queue refresh.",
+  "published_base_immutable": true
+}
