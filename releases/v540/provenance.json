@@ -1,0 +1,6 @@
+{
+  "release": "v540",
+  "base_release": "v539",
+  "scope": "Confirm each resolved expense before refreshing the list. Include short-term investments together in projections without changing bank balances.",
+  "published_base_immutable": true
+}
