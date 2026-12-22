@@ -72,11 +72,12 @@ async function mock(h, withCdb) {
     h.reportInvestment();
     cash.investment_book=portfolio(cash.reported_cdb);
     // Only the portfolio changes on resume. A legacy response can lag behind.
-    h.updatePortfolio=(net,available)=>{
+    h.updatePortfolio=(net,available,term='D0')=>{
+      const immediate=term==='D0'?available:0;
       const position={...cash.investment_book.positions[0], basis:'net', bank_status:'ACTIVE',
-        term:'D0', amount_brl:net, available_brl:available, short_brl:available, immediate_brl:available};
+        term, amount_brl:net, available_brl:available, short_brl:available, immediate_brl:immediate};
       cash.investment_book={positions:[position,locked],total_brl:Math.round((net+locked.amount_brl)*100)/100,
-        short_brl:available,immediate_brl:available,review_count:0};
+        short_brl:available,immediate_brl:immediate,review_count:0};
     };
   }
   const flags = {complete:true,source_complete:true,source_revision:'synthetic',source_epoch:1};
@@ -174,7 +175,7 @@ async function verify(browser,width,height,withCdb) {
     const banks=f.locator('.v337-banks');
     const current=f.locator('.v168-kpi-section.current');
     const card=current.locator('.v168-kpi').filter({hasText:/Aplicações D0/});
-    const summary=current.locator('.v168-kpi').filter({hasText:/Total disponível hoje|Total com aplicações/});
+    const summary=current.locator('.v168-kpi').filter({hasText:/Total disponível/});
     const available=summary.locator('strong');
     const cleanRows=async amount=>{
       const rows=await card.locator('.position-line').evaluateAll(nodes=>nodes.map(row=>
@@ -194,15 +195,31 @@ async function verify(browser,width,height,withCdb) {
       assert.equal(await card.locator('.position-line i,[aria-label="Liquidez a confirmar"],[title="Liquidez a confirmar"]').count(),0);
       assert.doesNotMatch(await current.innerText(),/Fundo Horizonte|(?<![.\d])180,00/);
     };
-    async function verifyTotals(reported){
+    async function verifyTotals(reported,total=reported?'1.821,45':'1.500,00'){
+      const title=reported?'Total disponível':'Total disponível hoje';
       assert.equal(await summary.count(),1);
-      assert.equal(await summary.locator('span').first().innerText(),reported?'Total com aplicações':'Total disponível hoje');
-      assert.match(await available.innerText(),reported?/1\.821,45/:/1\.500,00/);
-      const immediate=summary.locator('small');
-      if (reported) assert.match(await immediate.innerText(),/Disponível hoje\s*R\$\s*1\.500,00/);
-      else assert.equal(await immediate.textContent(),'');
+      assert.equal(await summary.locator('span').first().innerText(),title);
+      assert.equal((await available.innerText()).replace(/\s+/g,' '),'R$ '+total);
+      assert.equal((await summary.innerText()).replace(/\s+/g,' ').trim(),title+' R$ '+total);
+      assert.doesNotMatch(await current.innerText(),/Total com aplicações/);
       assert.equal(await summary.evaluate(x=>[x,...x.children].some(n=>n.scrollWidth>n.clientWidth+2)),false);
       if(width<600)assert.ok(await summary.evaluate(x=>x.ownerDocument.documentElement.scrollWidth<=x.ownerDocument.defaultView.innerWidth+2));
+    }
+    async function verifyTotalDetail(amount,total,tag){
+      await activate(h,summary.locator('button.position-open'));
+      const more=f.locator('dialog.position-dialog');
+      await more.waitFor();
+      assert.equal(await more.locator('h2').innerText(),'Total disponível');
+      const rows=await more.locator('dl > div').evaluateAll(nodes=>nodes.map(row=>
+        Array.from(row.children,child=>child.innerText.replace(/\s+/g,' ').trim())));
+      assert.deepEqual(rows.filter(([,value])=>value.startsWith('R$')).sort(),[
+        ['Contas correntes','R$ 1.000,00'],['Cofrinho Itaú','R$ 200,00'],
+        ['CDB DI Bradesco','R$ '+amount],['Morgan Stanley','R$ 300,00'],['Total disponível','R$ '+total]
+      ].sort());
+      assert.doesNotMatch(await more.innerText(),/Fundo Horizonte|(?<![.\d])180,00|Total com aplicações|disponível hoje/i);
+      await capture(h,tag,more);
+      await activate(h,more.locator('button'));
+      await more.waitFor({state:'detached'});
     }
     assert.equal(await card.count(),1);
     await verifyTotals(withCdb);
@@ -227,15 +244,8 @@ async function verify(browser,width,height,withCdb) {
       await capture(h,'applications-detail',more);
       await activate(h,more.locator('button'));
       await more.waitFor({state:'detached'});
-      await activate(h,available.locator('..').locator('button.position-open'));
-      await more.waitFor();
-      assert.match(await more.innerText(),/(?:Total )?disponível hoje\s*R\$\s*1\.500,00/i);
-      assert.match(await more.innerText(),/CDB DI Bradesco\s*R\$\s*321,45/);
-      assert.match(await more.innerText(),/Total com aplicações\s*R\$\s*1\.821,45/);
-      assert.doesNotMatch(await more.innerText(),/Fundo Horizonte|(?<![.\d])180,00/);
-      await capture(h,'total-detail',more);
-      await activate(h,more.locator('button'));
-      await more.waitFor({state:'detached'});
+      await capture(h,'total-card',summary);
+      await verifyTotalDetail('321,45','1.821,45','total-detail');
       assert.ok(await card.isVisible());
       assert.ok((await card.boundingBox()).height<height/3);
       assert.equal(await card.evaluate(x=>[x,...x.children].some(n=>n.scrollWidth>n.clientWidth+2)),false);
@@ -381,8 +391,7 @@ async function verify(browser,width,height,withCdb) {
       assert.match(await card.innerText(),/CDB DI Bradesco[\s\S]*204,15/);
       assert.doesNotMatch(await card.innerText(),/321,45|Em processamento|Valor aplicado/);
       await cleanRows('204,15');
-      assert.match(await available.innerText(),/1\.704,15/);
-      assert.match(await summary.locator('small').innerText(),/Disponível hoje\s*R\$\s*1\.704,15/);
+      await verifyTotals(true,'1.704,15');
       assert.equal(await banks.locator('.v337-bank-list').innerText(),bankText);
       await capture(h,'portfolio-update',card);
       await activate(h,card.locator('button.position-open'));
@@ -411,29 +420,28 @@ async function verify(browser,width,height,withCdb) {
       await capture(h,'wealth-partial',detail);
       await detail.getByRole('button',{name:'Fechar',exact:true}).click();
       await detail.waitFor({state:'detached'});
-      if(width<600){
-        // A fresh balance on the same holding replaces the partial amount.
-        // The legacy purchase and the locked fund have not changed.
-        await navigate(f,'Dashboard');
-        await chart.waitFor();
+      // The dated D0/D1 net balance counts once, even with zero immediate
+      // availability. The legacy purchase and the locked fund have not changed.
+      await navigate(f,'Dashboard');
+      await chart.waitFor();
+      await h.page.waitForLoadState('networkidle');
+      h.updatePortfolio(219.75,219.75,'D0/D1');
+      for(let wake=0;wake<2;wake++){
+        await resumeSession(h.page);
+        await card.locator('strong').filter({hasText:/419,75/}).waitFor();
         await h.page.waitForLoadState('networkidle');
-        h.updatePortfolio(219.75,219.75);
-        for(let wake=0;wake<2;wake++){
-          await resumeSession(h.page);
-          await card.locator('strong').filter({hasText:/419,75/}).waitFor();
-          await h.page.waitForLoadState('networkidle');
-          await cleanRows('219,75');
-          assert.match(await available.innerText(),/1\.719,75/);
-          assert.match(await summary.locator('small').innerText(),/Disponível hoje\s*R\$\s*1\.719,75/);
-          assert.equal(await banks.locator('.v337-bank-list').innerText(),bankText);
-        }
-        await capture(h,'portfolio-full-net',card);
-        await navigate(f,'Patrimônio');
-        await d0.filter({hasText:/419,75/}).waitFor();
-        assert.match(await report.locator('[data-wealth-detail="net"]').innerText(),/33\.399,75/);
-        assert.match(await report.locator('[data-wealth-detail="assets"]').innerText(),/47\.899,75/);
-        assert.match(await other.innerText(),/180,00/);
+        await cleanRows('219,75');
+        await verifyTotals(true,'1.719,75');
+        assert.equal(await banks.locator('.v337-bank-list').innerText(),bankText);
       }
+      await capture(h,'portfolio-full-net',card);
+      await capture(h,'total-full-net',summary);
+      await verifyTotalDetail('219,75','1.719,75','total-full-net-detail');
+      await navigate(f,'Patrimônio');
+      await d0.filter({hasText:/419,75/}).waitFor();
+      assert.match(await report.locator('[data-wealth-detail="net"]').innerText(),/33\.399,75/);
+      assert.match(await report.locator('[data-wealth-detail="assets"]').innerText(),/47\.899,75/);
+      assert.match(await other.innerText(),/180,00/);
     }
     assert.deepEqual(h.writes,[]);
     assert.deepEqual(h.errors,[]);

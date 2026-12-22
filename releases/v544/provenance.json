@@ -1,0 +1,6 @@
+{
+  "release": "v544",
+  "base_release": "v543",
+  "scope": "Include every D0/D1 resource once in the available total, alongside current account balances and available brokerage funds.",
+  "published_base_immutable": true
+}
