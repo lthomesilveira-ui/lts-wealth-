@@ -1,5 +1,7 @@
 # Current execution sources
 
+V544 uses all short-term D0/D1 positions once in available resources and in the consolidated flow, chart, detail and export. The bank balance remains distinct from the projected closing balance.
+
 V543 keeps investment cards compact. The details distinguish dated net balances from withdrawal limits and account debits. Active views recheck for new Open Finance positions without starting a provider sync.
 
 V542 reads a single dated investment portfolio for cash, projections and wealth. It distinguishes documented purchases, net valuations, immediately available funds and restricted balances. The earlier single-position field remains a fallback for older responses.
