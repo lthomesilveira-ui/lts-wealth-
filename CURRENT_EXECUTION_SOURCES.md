@@ -1,5 +1,7 @@
 # Current execution sources
 
+V546 distinguishes estimated payroll and share settlement. The agenda validates net amounts on each grant, keeps realized payroll separate and preserves the dated statement.
+
 V545 labels opening balances, inflows, outflows and closing balances on each mobile bank row. The consolidated layout and expanded movements are preserved.
 
 V544 uses all short-term D0/D1 positions once in available resources and in the consolidated flow, chart, detail and export. The bank balance remains distinct from the projected closing balance.

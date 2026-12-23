@@ -1,0 +1,6 @@
+{
+  "release": "v546",
+  "base_release": "v545",
+  "scope": "Separate projected net payroll awards from stock awards while preserving settled cash and dated brokerage balances.",
+  "published_base_immutable": true
+}
