@@ -59,7 +59,7 @@
             }
             const awards=root.querySelector('.v168-awards');
             if(awards){
-              awards.before(note(j.morgan_statement?.reserve_rates_by_type?'A agenda usa 85% do valor das ações e 70% das Cash RSUs. A data de crédito em folha depende de confirmação.':'A liquidação em D+3 e a reserva de 30% são premissas de planejamento. A corretora e os documentos fiscais confirmam datas e retenções efetivas.'));
+              awards.before(note((j.morgan_statement?.reserve_rates_by_type||window.__LTS_V411_RSU?.model?.split)?'A agenda usa 85% do valor das ações e 70% das Cash RSUs. A data de crédito em folha depende de confirmação.':'A agenda mostra datas e valores estimados. A liquidação e as retenções dependem dos comprovantes.'));
               for(const small of awards.querySelectorAll('small'))if(/ disponível$/.test(small.textContent))small.textContent=small.textContent.replace(/ disponível$/,' · disponibilidade estimada');
             }
             const m=j.morgan_statement||{},a=m.available_components||{},f=m.future_components||{},r=j.rsu_summary||{};

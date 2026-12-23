@@ -11,7 +11,7 @@
   const number=x=>finite(x)==null?'—':Number(x).toLocaleString('pt-BR',{maximumFractionDigits:6});
   const date=x=>/^\d{4}-\d\d-\d\d/.test(String(x||''))?String(x).slice(0,10).split('-').reverse().join('/'):'não informada';
   const arr=x=>Array.isArray(x)?x:[];
-  const splitAwards=()=>!!v168.wealth.data?.morgan_statement?.reserve_rates_by_type;
+  const splitAwards=()=>!!(v168.wealth.data?.morgan_statement?.reserve_rates_by_type||window.__LTS_V411_RSU?.model?.split);
   function scheduleSummary(rows){
    if(!Array.isArray(rows)||!rows.length)return null;
    let regular=0,cash=0,regularQuantity=0,cashQuantity=0;
