@@ -1,0 +1,6 @@
+{
+  "release": "v547",
+  "base_release": "v546",
+  "scope": "Show scheduled and unconfirmed payments alongside the relevant budget categories while keeping recorded expenses and cash projections separate.",
+  "published_base_immutable": true
+}
