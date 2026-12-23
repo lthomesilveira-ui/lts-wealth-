@@ -1,7 +1,7 @@
 name: V492 bank collection and projection recovery
 on:
   pull_request:
-    paths: ['releases/v544/**','.github/scripts/lts_v544_release_contract.cjs','releases/v543/**','.github/scripts/lts_v543_release_contract.cjs','releases/v542/**','.github/scripts/lts_v542_release_contract.cjs','releases/v541/**','.github/scripts/lts_v541_release_contract.cjs','releases/v540/**','.github/scripts/lts_v540_release_contract.cjs','.github/scripts/lts_v540_applications.cjs','releases/v539/**','.github/scripts/lts_v539_release_contract.cjs','releases/v538/**','.github/scripts/lts_v538_release_contract.cjs','releases/v537/**','.github/scripts/lts_v537_release_contract.cjs','releases/v536/**','.github/scripts/lts_v536_release_contract.cjs','releases/v535/**','tests/sale-model.test.cjs','.github/scripts/lts_v535_release_contract.cjs','releases/v534/**','.github/scripts/lts_v534_planning.cjs','supabase/migrations/20261216205800_planning_vesting_reserves.sql','releases/v533/**','.github/scripts/lts_v533_planning.cjs','qa/v533/planning.sql','supabase/migrations/20261216151800_planning_reserves.sql','releases/v532/**','.github/scripts/lts_v532_push.cjs','.github/scripts/lts_v532_chat_mobile.cjs','releases/v492/**','.github/scripts/lts_v492_bank_and_forecast.cjs','.github/scripts/lts_v382_browser.cjs','.github/scripts/lts_v489_mobile_touch.cjs','.github/scripts/lts_v484_dashboard_opening.cjs','mobile/launcher.js','mobile/index.html','.github/scripts/lts_v482_opening.cjs','.github/workflows/v492-bank-and-forecast.yml','mobile/current.json']
+    paths: ['releases/v545/**','.github/scripts/lts_v545_release_contract.cjs','releases/v544/**','.github/scripts/lts_v544_release_contract.cjs','releases/v543/**','.github/scripts/lts_v543_release_contract.cjs','releases/v542/**','.github/scripts/lts_v542_release_contract.cjs','releases/v541/**','.github/scripts/lts_v541_release_contract.cjs','releases/v540/**','.github/scripts/lts_v540_release_contract.cjs','.github/scripts/lts_v540_applications.cjs','releases/v539/**','.github/scripts/lts_v539_release_contract.cjs','releases/v538/**','.github/scripts/lts_v538_release_contract.cjs','releases/v537/**','.github/scripts/lts_v537_release_contract.cjs','releases/v536/**','.github/scripts/lts_v536_release_contract.cjs','releases/v535/**','tests/sale-model.test.cjs','.github/scripts/lts_v535_release_contract.cjs','releases/v534/**','.github/scripts/lts_v534_planning.cjs','supabase/migrations/20261216205800_planning_vesting_reserves.sql','releases/v533/**','.github/scripts/lts_v533_planning.cjs','qa/v533/planning.sql','supabase/migrations/20261216151800_planning_reserves.sql','releases/v532/**','.github/scripts/lts_v532_push.cjs','.github/scripts/lts_v532_chat_mobile.cjs','releases/v492/**','.github/scripts/lts_v492_bank_and_forecast.cjs','.github/scripts/lts_v382_browser.cjs','.github/scripts/lts_v489_mobile_touch.cjs','.github/scripts/lts_v484_dashboard_opening.cjs','mobile/launcher.js','mobile/index.html','.github/scripts/lts_v482_opening.cjs','.github/workflows/v492-bank-and-forecast.yml','mobile/current.json']
 permissions:
   contents: read
 jobs:
@@ -12,8 +12,8 @@ jobs:
     env:
       LTS_FIRST_TOUCH_SAMPLES: '4'
       LTS_OPENING_TEST_RELEASE: v505
-      LTS_FLOW_RELEASE: v544
-      LTS_MOBILE_RELEASE: v544
+      LTS_FLOW_RELEASE: v545
+      LTS_MOBILE_RELEASE: v545
       LTS_BROWSER_FIXTURE_RELEASE: v505
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -27,16 +27,17 @@ jobs:
           node-version: '22'
       - name: Verify investment assets, sale scenarios and release integrity
         run: |
-          node .github/scripts/lts_v544_release_contract.cjs
-          LTS_MOBILE_RELEASE=v544 node .github/scripts/lts_v543_release_contract.cjs
-          LTS_MOBILE_RELEASE=v544 node .github/scripts/lts_v542_release_contract.cjs
-          LTS_MOBILE_RELEASE=v544 node .github/scripts/lts_v541_release_contract.cjs
-          LTS_MOBILE_RELEASE=v544 node .github/scripts/lts_v540_release_contract.cjs
-          LTS_MOBILE_RELEASE=v544 node .github/scripts/lts_v539_release_contract.cjs
-          LTS_MOBILE_RELEASE=v544 node .github/scripts/lts_v538_release_contract.cjs
-          LTS_MOBILE_RELEASE=v544 node .github/scripts/lts_v537_release_contract.cjs
-          LTS_MOBILE_RELEASE=v544 node .github/scripts/lts_v536_release_contract.cjs
-          LTS_MOBILE_RELEASE=v544 node .github/scripts/lts_v535_release_contract.cjs
+          node .github/scripts/lts_v545_release_contract.cjs
+          LTS_MOBILE_RELEASE=v545 node .github/scripts/lts_v544_release_contract.cjs
+          LTS_MOBILE_RELEASE=v545 node .github/scripts/lts_v543_release_contract.cjs
+          LTS_MOBILE_RELEASE=v545 node .github/scripts/lts_v542_release_contract.cjs
+          LTS_MOBILE_RELEASE=v545 node .github/scripts/lts_v541_release_contract.cjs
+          LTS_MOBILE_RELEASE=v545 node .github/scripts/lts_v540_release_contract.cjs
+          LTS_MOBILE_RELEASE=v545 node .github/scripts/lts_v539_release_contract.cjs
+          LTS_MOBILE_RELEASE=v545 node .github/scripts/lts_v538_release_contract.cjs
+          LTS_MOBILE_RELEASE=v545 node .github/scripts/lts_v537_release_contract.cjs
+          LTS_MOBILE_RELEASE=v545 node .github/scripts/lts_v536_release_contract.cjs
+          LTS_MOBILE_RELEASE=v545 node .github/scripts/lts_v535_release_contract.cjs
           node tests/sale-model.test.cjs
       - name: Check progressive opening and card groups in Chromium and WebKit
         run: |
@@ -47,6 +48,7 @@ jobs:
           node tests/review-receipt-ui.cjs
           node tests/card-receipt-ui.cjs
           node tests/applications-ui.cjs
+          node tests/bank-labels.cjs
       - name: Daily closing and V531 conversation regressions
         run: |
           node .github/scripts/lts_v531_dashboard.cjs

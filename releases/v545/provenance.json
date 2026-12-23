@@ -1,0 +1,6 @@
+{
+  "release": "v545",
+  "base_release": "v544",
+  "scope": "Restore accessible amount labels on individual bank days in the mobile cash flow.",
+  "published_base_immutable": true
+}
