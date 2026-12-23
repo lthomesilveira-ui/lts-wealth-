@@ -1,5 +1,7 @@
 # Current execution sources
 
+V547 shows pending and scheduled cash commitments beside budget categories for the selected month or year. Payments already in the daily flow are counted once and only posted expenses enter recorded spending.
+
 V546 distinguishes estimated payroll and share settlement. The agenda validates net amounts on each grant, keeps realized payroll separate and preserves the dated statement.
 
 V545 labels opening balances, inflows, outflows and closing balances on each mobile bank row. The consolidated layout and expanded movements are preserved.
