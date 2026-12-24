@@ -1,0 +1,6 @@
+{
+  "release": "v548",
+  "base_release": "v547",
+  "scope": "Keep the selected classification on uncertain saves, isolate successful writes from refresh errors, and bind review buttons to their source records.",
+  "published_base_immutable": true
+}
