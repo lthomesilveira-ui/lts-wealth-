@@ -1964,7 +1964,7 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
     return true;
    }catch{
     if(generation===current()&&status){
-     const message='Gravação não confirmada. Você pode confirmar novamente a mesma classificação.';
+     const message='Não foi possível confirmar a gravação. Você pode confirmar novamente a mesma classificação.';
      if(status.closest('dialog')&&status.isConnected)status.textContent=message;
      else{state.feedbackError=true;state.message=message;}
     }

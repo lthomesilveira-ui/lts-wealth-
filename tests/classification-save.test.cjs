@@ -111,7 +111,7 @@ test('card replay checks the source and beneficiary, and refresh failure cannot 
   };
   const save=()=>commit(card,'Vestuário','Benjamin',status);
   assert.equal(await save(),false);
-  assert.match(status.textContent,/não confirmada/);
+  assert.match(status.textContent,/Não foi possível confirmar a gravação/);
   assert.equal(args.length,1);
   assert.equal(await save(),true);
   await tick();
