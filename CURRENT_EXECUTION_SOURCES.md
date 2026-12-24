@@ -1,5 +1,7 @@
 # Current execution sources
 
+V548 preserves classification choices until a receipt is confirmed, checks income after a lost acknowledgement, and refreshes the expense and card queues without cancelling their own reads.
+
 V547 shows pending and scheduled cash commitments beside budget categories for the selected month or year. Payments already in the daily flow are counted once and only posted expenses enter recorded spending.
 
 V546 distinguishes estimated payroll and share settlement. The agenda validates net amounts on each grant, keeps realized payroll separate and preserves the dated statement.
