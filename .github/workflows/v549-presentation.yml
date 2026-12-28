@@ -1,11 +1,10 @@
 name: V549 presentation-only acceptance
 on:
-  push:
-    branches: ['work/v549-presentation-only']
   pull_request:
     paths: ['releases/v549/**', 'mobile/current.json', '.github/scripts/lts_v549*', 'tests/presentation-v549.test.cjs', '.github/workflows/v549-presentation.yml']
 permissions:
   contents: read
+  actions: write
 jobs:
   presentation:
     runs-on: ubuntu-24.04
@@ -21,6 +20,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Stop superseded validations on this isolated branch
+        continue-on-error: true
+        env:
+          VALIDATION_BRANCH: ${{ github.head_ref }}
+          VALIDATION_HEAD: ${{ github.event.pull_request.head.sha }}
+          VALIDATION_TOKEN: ${{ github.token }}
+        run: node .github/scripts/lts_v549_obsolete_runs.cjs
       - run: node .github/scripts/lts_v549_release_contract.cjs
       - run: node --test tests/presentation-v549.test.cjs
       - run: npm install --no-save --package-lock=false playwright@1.58.2
