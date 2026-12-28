@@ -57,7 +57,7 @@
    if(V==='Despesas'){
     const report=window.__LTS_V175_STATE?.expense?.data||window.__LTS_V168_STATE?.expense?.data;
     const basis=M.expenseBasis(report);
-    text=basis?'Realizado até '+full(basis.until):'Data dos lançamentos a confirmar';
+    text=basis?.until?'Realizado até '+full(basis.until):'Data dos lançamentos a confirmar';
     badge.classList.toggle('presentation-old',!!basis?.until&&basis.until<basis.to);
    }else if(V==='Patrimônio'){
     const j=window.__LTS_V168_STATE?.wealth?.data;text='Dados até '+full(M.day(j?.as_of));
@@ -87,8 +87,13 @@
    }
    const host=root.querySelector('.v168-period-summary')||root.querySelector('.v168-head');
    let note=root.querySelector('[data-display-coverage-gap]');
-   if(b.gaps.length&&host){if(!note){note=el('p',null,'presentation-coverage-gap');note.dataset.displayCoverageGap='';host.insertAdjacentElement('afterend',note);}
-    set(note,'Sem lançamentos recebidos: '+b.gaps.join(', ')+'. Esses meses continuam no denominador da média.');
+   if(b.gaps.length&&host){if(!note){note=el('div',null,'presentation-coverage-gap');note.dataset.displayCoverageGap='';host.insertAdjacentElement('afterend',note);}
+    if(b.gaps.length<=6)set(note,'Sem lançamentos recebidos: '+b.gaps.join(', ')+'. Esses meses continuam no denominador da média.');
+    else{
+     let label=note.querySelector('span'),detail=note.querySelector('details');
+     if(!label||!detail){label=el('span');detail=el('details');detail.append(el('summary','Ver meses sem lançamentos'),el('p'));note.replaceChildren(label,detail);}
+     set(label,b.gaps.length+' meses sem lançamentos recebidos, incluindo '+b.gaps.slice(-2).join(' e ')+'.');set(detail.querySelector('p'),b.gaps.join(', ')+'. Esses meses continuam no denominador da média.');
+    }
    }else note?.remove();
   }
   function counts(){
@@ -96,6 +101,8 @@
    const model=window.LTSDecisionList();if(!model)return;
    const text=model.complete?String(model.n):(model.n?model.n+'+':'…');
    for(const badge of document.querySelectorAll('.lts-classification-badge,[data-v526-count]'))set(badge,text);
+   for(const badge of document.querySelectorAll('.v168-dashboard .dx1-count'))set(badge,text);
+   for(const button of document.querySelectorAll('.v168-dashboard [data-v168-go="Atualizações"]'))set(button,'Ver pendências ('+text+')');
    if(V!=='Atualizações')return;
    const root=document.querySelector('.v168-updates'),section=root?.querySelector('[data-section="decisions"] .v526-content');if(!section)return;
    let details=section.querySelector('[data-display-count-composition]');
@@ -105,7 +112,7 @@
    const composition=Object.entries(labels).map(([k,label])=>Number(model.counts?.[k]||0)+' '+label).join(' + ');
    set(body,(model.complete?'':'Contagem parcial: ')+composition+' = '+model.n+' pendências.'+
     (model.tracking?.length?' '+model.tracking.length+' itens em acompanhamento ficam fora desse total.':''));
-   for(const n of root.querySelectorAll('[data-v312-count],.v181-review>.v168-cardhead>strong,.lts-income-review>.v168-cardhead>strong'))n.hidden=true;
+   for(const n of root.querySelectorAll('[data-v312-count],.v181-review>.v168-cardhead>strong,.lts-income-queue>.v168-cardhead>strong')){n.hidden=true;n.classList.add('presentation-count-subtotal');}
   }
   function paint(){resetOwner();flowPaint();freshness();expenses();counts();}
   function schedule(){if(state.scheduled)return;state.scheduled=true;requestAnimationFrame(()=>requestAnimationFrame(()=>{state.scheduled=false;paint();}));}
@@ -132,7 +139,7 @@
    }catch(error){if(watched&&owner===state.owner)state.failed.add(name);throw error;}
    finally{if(watched&&owner===state.owner)state.pending=Math.max(0,state.pending-1);schedule();}
   };
-  const style=el('style');style.textContent='.presentation-flow-status,.presentation-freshness{font-size:12px;line-height:1.5;color:#516579;margin:6px 0;overflow-wrap:anywhere}.presentation-flow-status{font-weight:600}.presentation-old,.presentation-coverage-gap{color:#86591e}.presentation-coverage-gap{font-size:12px;line-height:1.5;margin:8px 0}.presentation-count-composition{font-size:12px;line-height:1.5;margin:8px 0}.presentation-count-composition>summary{cursor:pointer;min-height:32px}.presentation-count-composition>p{margin:6px 0}html:not([data-display-flow="ready"]) .fx87-mesa{opacity:.38;pointer-events:none;user-select:none}';document.head.append(style);
+  const style=el('style');style.textContent='.presentation-flow-status,.presentation-freshness{font-size:12px;line-height:1.5;color:#516579;margin:6px 0;overflow-wrap:anywhere}.presentation-flow-status{font-weight:600}.presentation-count-subtotal{display:none!important}.presentation-old,.presentation-coverage-gap{color:#86591e}.presentation-coverage-gap{font-size:12px;line-height:1.5;margin:8px 0}.presentation-count-composition{font-size:12px;line-height:1.5;margin:8px 0}.presentation-count-composition>summary{cursor:pointer;min-height:32px}.presentation-count-composition>p{margin:6px 0}html:not([data-display-flow="ready"]) .fx87-mesa{opacity:.38;pointer-events:none;user-select:none}';document.head.append(style);
   window.__LTS_PRESENTATION_549={installed:true,financialWrites:0,paint,model:M};paint();
  }
  function install(){
