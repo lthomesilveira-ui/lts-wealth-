@@ -7,12 +7,13 @@ const today='2026-12-28',date='2026-12-28T15:06:00Z';
 const cardRows=Array.from({length:16},(_,i)=>({key:'purchase-'+i,decision_key:'purchase-'+i,source_ref:'card-'+i,source_refs:['card-'+i],description:'Compra fictícia '+i,amount:20,account_source:'Cartão de teste',last4:'0000',purchase_date:'2026-12-20',posting_date:'2026-12-21',category:'A classificar',installment_number:1,total_installments:1}));
 function report(args){const months=(Number(args.p_to.slice(0,4))-Number(args.p_from.slice(0,4)))*12+Number(args.p_to.slice(5,7))-Number(args.p_from.slice(5,7))+1;return{version:'expense-executive-v229-consistent-comparisons',as_of:today,period:{from:args.p_from,to:args.p_to,label:'Período selecionado',last_available:'2026-10-02',months_in_selection:months},summary:{selected_total:12000,card_total:10000,account_total:2000,monthly_average:Math.round(1200000/months)/100,last_12m:12000,rows:10,pending_identification:0},monthly_detail:Array.from({length:10},(_,i)=>({month:'2026-'+String(i+1).padStart(2,'0')+'-01',total:1200,rows:1})),management_groups:[{name:'Teste',total:12000,rows:10,subgroups:[]}],coverage_disclosure:{total:0,rows:0}};}
 async function context(browser,width){
- const h=await setup(browser,width,900,date),mode={held:false,failed:false,release:null};
+ const h=await setup(browser,width,900,date),mode={held:false,failed:false,release:null,oldHeld:false,oldRelease:null};
  const positions=[{institution:'Itaú',balance:1000,as_of:today+'T09:00:00-03:00'},{institution:'Bradesco',balance:0,as_of:'2026-12-27T18:00:00-03:00'},{institution:'C6',balance:0,as_of:'2026-12-27T18:00:00-03:00'}];
  await h.ctx.route('**/rest/v1/rpc/**',async route=>{
   const req=route.request(),name=new URL(req.url()).pathname.split('/').pop(),args=JSON.parse(req.postData()||'{}');
   let data;
   if(/^lts_browser_flow_v/.test(name)){
+   if(mode.oldHeld&&args.p_from==='2032-03-02'){await new Promise(resolve=>{mode.oldRelease=resolve;});return route.fulfill({status:503,json:{message:'obsolete synthetic failure'}});}
    if(mode.held&&args.p_from==='2032-01-02')await new Promise(resolve=>{mode.release=resolve;});
    if(mode.failed&&args.p_from==='2032-02-02')return route.fulfill({status:503,json:{message:'synthetic failure'}});
    data=fixture.response(name,args);data.flow.bank_evidence_as_of=Object.fromEntries(positions.map(p=>[p.institution,p.as_of]));
@@ -58,6 +59,8 @@ async function run(browser,engine,width){
   await f.evaluate(()=>{window.__testComplete=FLOWQ.current_future.complete;FLOWQ.current_future.complete=false;render();});await f.waitForFunction(()=>document.documentElement.dataset.displayFlow==='partial');
   assert.equal(await f.locator('.fx87-mesa').first().evaluate(e=>e.inert),false,'partial information remains open for consultation');assert.match(await f.locator('[data-display-flow-state]').innerText(),/Período incompleto/);
   await f.evaluate(()=>{if(window.__testComplete===undefined)delete FLOWQ.current_future.complete;else FLOWQ.current_future.complete=window.__testComplete;delete window.__testComplete;render();});await f.waitForFunction(()=>document.documentElement.dataset.displayFlow==='ready');
+  h.mode.oldHeld=true;await f.evaluate(()=>{void loadFlowRange('2032-03-02','2032-03-05');});for(let i=0;i<50&&!h.mode.oldRelease;i++)await h.page.waitForTimeout(100);assert(h.mode.oldRelease);
+  await f.evaluate(()=>{void loadFlowRange('2032-04-02','2032-04-05');});await f.waitForFunction(()=>!FLOWLOADING&&FLOWQ?.from==='2032-04-02');h.mode.oldHeld=false;h.mode.oldRelease();await f.waitForFunction(()=>document.documentElement.dataset.displayFlow==='ready');assert.equal(await f.evaluate(()=>FLOWQ.from),'2032-04-02','a late obsolete error does not replace the current result');
   await f.evaluate(()=>{ACC='Itaú';render();});assert.match(await f.locator('[data-display-flow-state]').innerText(),/Itaú 28\/12/);
   h.mode.failed=true;await f.evaluate(()=>{void loadFlowRange('2032-02-02','2032-02-05');});await f.waitForFunction(()=>!FLOWLOADING&&!!FLOWQ?.error);
   await f.waitForFunction(()=>document.documentElement.dataset.displayFlow==='error');assert.match(await f.locator('[data-display-flow-state]').innerText(),/Não foi possível atualizar/);

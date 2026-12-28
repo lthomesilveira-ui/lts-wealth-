@@ -5203,7 +5203,7 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
  function runtime(){
   if(window.__LTS_PRESENTATION_549)return;
   const M=parent.LTSPresentation549;
-  const state={pending:0,failed:new Set(),lastFlow:null,lastRange:null,completedAt:null,owner:null,received:{},scheduled:false};
+  const state={pending:0,failed:new Set(),latest:{},lastFlow:null,lastRange:null,completedAt:null,owner:null,received:{},scheduled:false};
   const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
   const short=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7):'a confirmar';
   const full=iso=>iso?short(iso)+'/'+iso.slice(0,4):'a confirmar';
@@ -5213,7 +5213,7 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
   function resetOwner(){
    const owner=typeof BOOT==='undefined'?null:BOOT.generation;
    if(state.owner===owner)return;
-   state.owner=owner;state.received={};state.pending=0;state.failed.clear();state.lastFlow=null;state.lastRange=null;state.completedAt=null;
+   state.owner=owner;state.received={};state.pending=0;state.failed.clear();state.latest={};state.lastFlow=null;state.lastRange=null;state.completedAt=null;
   }
   function dates(){
    const cash=window.__LTS_V178_STATE?.cash?.data;
@@ -5323,10 +5323,13 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
    const watched=url.includes('/rest/v1/rpc/')&&/^lts_browser_(?:flow_v|cash_today_v|product_v1|dashboard_cockpit_v1)/.test(name);
    const metadata=url.includes('/rest/v1/rpc/')&&/^lts_browser_(?:wealth_detail_|income_review_queue_|card_review_queue_)/.test(name);
    if(!watched&&!metadata)return previousFetch(input,init);
-   resetOwner();const owner=state.owner;if(watched){state.pending++;paint();}
+   resetOwner();const owner=state.owner,sequence=(state.latest[name]||0)+1;state.latest[name]=sequence;
+   const range=typeof FLOWFROM==='undefined'?'':String(FLOWFROM)+'|'+String(FLOWTO);
+   const current=()=>owner===state.owner&&state.latest[name]===sequence&&(!/^lts_browser_flow_v/.test(name)||range===String(FLOWFROM)+'|'+String(FLOWTO));
+   if(watched){state.pending++;paint();}
    try{
     const response=await previousFetch(input,init);
-    if(owner===state.owner){
+    if(current()){
      if(watched){if(response.ok)state.failed.delete(name);else state.failed.add(name);}
      if(response.ok){try{const data=await response.clone().json();
       if(/cash_today/.test(name))state.received.cash=data;
@@ -5336,7 +5339,7 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
      }catch{}}
     }
     return response;
-   }catch(error){if(watched&&owner===state.owner)state.failed.add(name);throw error;}
+   }catch(error){if(watched&&current())state.failed.add(name);throw error;}
    finally{if(watched&&owner===state.owner)state.pending=Math.max(0,state.pending-1);schedule();}
   };
   const style=el('style');style.textContent='.presentation-flow-status,.presentation-freshness{font-size:12px;line-height:1.5;color:#516579;margin:6px 0;overflow-wrap:anywhere}.presentation-flow-status{font-weight:600}.presentation-count-subtotal{display:none!important}.presentation-old,.presentation-coverage-gap{color:#86591e}.presentation-coverage-gap{font-size:12px;line-height:1.5;margin:8px 0}.presentation-count-composition{font-size:12px;line-height:1.5;margin:8px 0}.presentation-count-composition>summary{cursor:pointer;min-height:32px}.presentation-count-composition>p{margin:6px 0}html:not([data-display-flow="ready"]) .fx87-mesa{opacity:.38;pointer-events:none;user-select:none}';document.head.append(style);
