@@ -1,0 +1,10 @@
+{
+  "release": "v550",
+  "entry": "index.html",
+  "public_entry": "https://lthomesilveira-ui.github.io/lts-wealth-/",
+  "base_root_git_blob": "a130eafe5f7ee5b7f60a95b5ff988669d0c401d9",
+  "base_root_sha256": "cca36731258680cc15a73fbad61c90ddf803358b741fd3ef58fefe5419eb688b",
+  "scope": "Root display only; original inline financial code and requests preserved except release labels. No financial data or projection changes.",
+  "mobile_entry": "v549 unchanged",
+  "wealth_calculation": "suspended; unavailable-value labels only"
+}
