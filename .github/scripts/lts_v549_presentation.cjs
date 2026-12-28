@@ -75,10 +75,12 @@ async function run(browser,engine,width){
   await nav(f,'Atualizações');await f.waitForFunction(()=>window.LTSDecisionList?.().complete);
   const count=await f.evaluate(()=>window.LTSDecisionList());assert.equal(count.counts.cards,16);assert.equal(count.counts.income,1);assert.equal(count.n,17);
   assert.equal(await f.locator('[data-v526-count]').innerText(),'17');
-  const composition=f.locator('[data-display-count-composition]');assert.equal(await composition.getAttribute('open'),null);await composition.locator('summary').click();
+  const composition=f.locator('[data-display-count-composition]');assert.notEqual(await composition.getAttribute('open'),null,'the count composition is visible on entry');
   assert.match(await composition.innerText(),/16 compras de cartão.*1 receitas.*= 17 pendências/);
+  assert((await composition.evaluate(e=>e.getBoundingClientRect().height))<180,'the visible count composition stays compact');
   await h.page.screenshot({path:output+'/'+engine+'-'+width+'-count-open.png'});await composition.locator('summary').click();
   assert((await composition.evaluate(e=>e.getBoundingClientRect().height))<65);
+  await h.page.screenshot({path:output+'/'+engine+'-'+width+'-count-closed.png'});
   await nav(f,'Patrimônio');await f.waitForFunction(()=>window.__LTS_V168_STATE?.wealth?.data?.wealth_v167);
   assert.equal(await f.evaluate(()=>window.__LTS_V168_STATE.wealth.data.wealth_v167.net_worth_central_including_pensions),null,'suspended source remains unchanged');
   assert.equal(await f.evaluate(()=>window.__LTS_V168_STATE.wealth.data.wealth.assets.volvo_xc40.equity_central),null);

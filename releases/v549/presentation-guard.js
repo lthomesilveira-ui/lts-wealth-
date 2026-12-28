@@ -107,10 +107,10 @@
    if(V!=='Atualizações')return;
    const root=document.querySelector('.v168-updates'),section=root?.querySelector('[data-section="decisions"] .v526-content');if(!section)return;
    let details=section.querySelector('[data-display-count-composition]');
-   if(!details){details=el('details',null,'presentation-count-composition');details.dataset.displayCountComposition='';details.append(el('summary','Composição das pendências'));section.prepend(details);}
+   if(!details){details=el('details',null,'presentation-count-composition');details.dataset.displayCountComposition='';details.open=true;details.append(el('summary','Composição das pendências'));section.prepend(details);}
    let body=details.querySelector('p');if(!body){body=el('p');details.append(body);}
    const labels={cards:'compras de cartão',income:'receitas',expenses:'outros lançamentos',payments:'pagamentos a confirmar',priorities:'outras decisões'};
-   const composition=Object.entries(labels).map(([k,label])=>Number(model.counts?.[k]||0)+' '+label).join(' + ');
+   const composition=Object.entries(labels).filter(([k])=>Number(model.counts?.[k]||0)>0).map(([k,label])=>Number(model.counts?.[k]||0)+' '+label).join(' + ')||'0 decisões';
    set(body,(model.complete?'':'Contagem parcial: ')+composition+' = '+model.n+' pendências.'+
     (model.tracking?.length?' '+model.tracking.length+' itens em acompanhamento ficam fora desse total.':''));
    for(const n of root.querySelectorAll('[data-v312-count],.v181-review>.v168-cardhead>strong,.lts-income-queue>.v168-cardhead>strong')){n.hidden=true;n.classList.add('presentation-count-subtotal');}

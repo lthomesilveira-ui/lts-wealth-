@@ -11,6 +11,8 @@ async function request(path,method='GET'){
  return r.json();
 }
 (async()=>{
+ const ref=await request('/git/ref/heads/'+branch);
+ if(ref.object?.sha!==head){console.log('Branch moved; preserving newer validations.');return;}
  const obsolete=[];
  for(let page=1;page<=12;page++){
   const data=await request('/actions/runs?branch='+encodeURIComponent(branch)+'&per_page=100&page='+page);
