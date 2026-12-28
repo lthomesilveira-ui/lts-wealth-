@@ -1,0 +1,7 @@
+{
+  "release": "v549",
+  "base_release": "v548",
+  "published_base_immutable": true,
+  "scope": "Loading and presentation only; no database, projection engine or owner-data changes.",
+  "suspended_item": "Net worth and vehicle equity source is unavailable; retained for separate review."
+}
