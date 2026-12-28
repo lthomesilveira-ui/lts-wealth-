@@ -55,6 +55,9 @@ async function run(browser,engine,width){
   assert.match(await f.locator('[data-display-flow-state]').innerText(),/Atualizado às \d\d:\d\d/);
   assert.equal(digest(await f.evaluate(()=>FLOWQ)),digest(financialBefore),'same complete flow response as the immutable predecessor');
   await h.page.screenshot({path:output+'/'+engine+'-'+width+'-flow-ready.png'});
+  await f.evaluate(()=>{window.__testComplete=FLOWQ.current_future.complete;FLOWQ.current_future.complete=false;render();});await f.waitForFunction(()=>document.documentElement.dataset.displayFlow==='partial');
+  assert.equal(await f.locator('.fx87-mesa').first().evaluate(e=>e.inert),false,'partial information remains open for consultation');assert.match(await f.locator('[data-display-flow-state]').innerText(),/Período incompleto/);
+  await f.evaluate(()=>{if(window.__testComplete===undefined)delete FLOWQ.current_future.complete;else FLOWQ.current_future.complete=window.__testComplete;delete window.__testComplete;render();});await f.waitForFunction(()=>document.documentElement.dataset.displayFlow==='ready');
   await f.evaluate(()=>{ACC='Itaú';render();});assert.match(await f.locator('[data-display-flow-state]').innerText(),/Itaú 28\/12/);
   h.mode.failed=true;await f.evaluate(()=>{void loadFlowRange('2032-02-02','2032-02-05');});await f.waitForFunction(()=>!FLOWLOADING&&!!FLOWQ?.error);
   await f.waitForFunction(()=>document.documentElement.dataset.displayFlow==='error');assert.match(await f.locator('[data-display-flow-state]').innerText(),/Não foi possível atualizar/);

@@ -5244,7 +5244,7 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
    const text=loading?'Carregando...':error?'Não foi possível atualizar. Valores anteriores.':partial?'Período incompleto. Confira o aviso.':ready?
     'Atualizado às '+new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}).format(state.completedAt):'Carregando...';
    set(line,text+' · '+bankLabel());
-   for(const table of document.querySelectorAll('.fx87-mesa')){table.inert=!ready;table.setAttribute('aria-busy',String(!ready));}
+   for(const table of document.querySelectorAll('.fx87-mesa')){table.inert=loading;table.setAttribute('aria-busy',String(loading));}
   }
   function freshness(){
    const roots={Dashboard:'.v168-dashboard',Despesas:'.v168-expenses','Patrimônio':'.v168-wealth','Atualizações':'.v168-updates'};
@@ -5339,6 +5339,7 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
    finally{if(watched&&owner===state.owner)state.pending=Math.max(0,state.pending-1);schedule();}
   };
   const style=el('style');style.textContent='.presentation-flow-status,.presentation-freshness{font-size:12px;line-height:1.5;color:#516579;margin:6px 0;overflow-wrap:anywhere}.presentation-flow-status{font-weight:600}.presentation-count-subtotal{display:none!important}.presentation-old,.presentation-coverage-gap{color:#86591e}.presentation-coverage-gap{font-size:12px;line-height:1.5;margin:8px 0}.presentation-count-composition{font-size:12px;line-height:1.5;margin:8px 0}.presentation-count-composition>summary{cursor:pointer;min-height:32px}.presentation-count-composition>p{margin:6px 0}html:not([data-display-flow="ready"]) .fx87-mesa{opacity:.38;pointer-events:none;user-select:none}';document.head.append(style);
+  style.textContent+='html[data-display-flow="partial"] .fx87-mesa,html[data-display-flow="error"] .fx87-mesa{pointer-events:auto;user-select:auto}';
   window.__LTS_PRESENTATION_549={installed:true,financialWrites:0,paint,model:M};paint();
  }
  function install(){
