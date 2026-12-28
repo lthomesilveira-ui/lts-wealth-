@@ -2,7 +2,7 @@
 // Only superseded validations on this PR's isolated branch; never main or a
 // scheduled run. Current checks and their required status remain untouched.
 const branch=process.env.VALIDATION_BRANCH,head=process.env.VALIDATION_HEAD,repo=process.env.GITHUB_REPOSITORY,token=process.env.VALIDATION_TOKEN;
-if(branch!=='work/v549-presentation-only'||!/^\w+\/[-\w.]+$/.test(repo||'')||!/^[0-9a-f]{40}$/.test(head||'')||!token)throw Error('Missing validation scope');
+if(branch!=='work/v549-presentation-only'||repo!=='lthomesilveira-ui/lts-wealth-'||!/^[0-9a-f]{40}$/.test(head||'')||!token)throw Error('Missing validation scope');
 const headers={Accept:'application/vnd.github+json',Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'};
 async function request(path,method='GET'){
  const r=await fetch('https://api.github.com/repos/'+repo+path,{method,headers});
