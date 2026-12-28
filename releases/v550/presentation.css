@@ -1,0 +1,14 @@
+html:not([data-root-flow-state="ready"]) .fx87-mesa{opacity:.28!important}
+html[data-root-flow-state="loading"] .fx87-mesa{pointer-events:none!important;user-select:none!important}
+.root550-status,.root550-freshness{font-size:12px;line-height:1.5;overflow-wrap:anywhere;color:#516579;margin:8px 0}
+.root550-status{font-weight:700}
+.root550-old,.root550-gap,.root550-missing{color:#82551c;background:#fff6e8;border:1px solid #e5cfaa;border-radius:9px;padding:8px 11px;font-size:12px;line-height:1.5}
+.root550-old{font-weight:750;display:inline-block}
+.root550-gap{margin:8px 0 14px}
+.root550-count{font-size:12px;line-height:1.6;padding:10px 13px;margin:10px 0 15px;background:#f0f4f8;border:1px solid #d7e1ec;border-radius:10px}
+.root550-count p{margin:0 0 4px}.root550-count p:last-child{margin-bottom:0}
+.root550-subtotal{display:none!important}
+.root550-unavailable{font-size:clamp(19px,2.2vw,29px)!important;line-height:1.2}
+.root550-bankdates{font-size:12px;line-height:1.6;margin-top:6px;color:#516579}
+.root550-gap details{margin-top:6px}.root550-gap summary{cursor:pointer}
+.root550-gapmonth{background:#fff6e8!important;color:#82551c!important;cursor:default!important;font-size:12px}

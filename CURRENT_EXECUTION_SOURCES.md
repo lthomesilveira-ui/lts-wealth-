@@ -1,3 +1,5 @@
+V550 corrects the public root entry used by the owner. It preserves the root app's original financial scripts and requests, adds presentation guards, source dates, explicit existing-count composition and calendar-period average labels. Unavailable wealth values receive labels only; their calculation stays suspended. V549 was verified under /mobile/ and did not update the independent root app; its prior acceptance does not establish root acceptance. Root and /mobile/ keep their respective financial sources unchanged.
+
 V549 adds a loading guard, source-date labels, the existing decision-list composition and consistent expense presentation. Net worth and vehicle equity are suspended for separate source review. No financial engine, source record or classification is changed.
 
 # Current execution sources

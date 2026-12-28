@@ -1,0 +1,58 @@
+name: Root V550 presentation acceptance
+on:
+  push:
+    branches: [main, work/v550-root-presentation]
+    paths: ['index.html', 'manifest.json', 'releases/v550/**', '.github/scripts/lts_root_v550*', 'tests/root-presentation/**', '.github/workflows/root-v550-presentation.yml']
+permissions:
+  contents: read
+concurrency:
+  group: root-v550-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  root-presentation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node .github/scripts/lts_root_v550_contract.cjs
+      - run: node --test tests/root-presentation/model.test.cjs
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - name: Render the actual root entry on both browsers
+        if: github.ref != 'refs/heads/main'
+        run: |
+          python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-root-http.log 2>&1 &
+          node .github/scripts/lts_root_v550_browser.cjs
+      - name: Wait for the exact root document to be publicly served
+        if: github.ref == 'refs/heads/main'
+        run: |
+          node <<'JS'
+          const fs=require('node:fs'),crypto=require('node:crypto');
+          const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+          const expected=hash(fs.readFileSync('index.html'));
+          (async()=>{for(let i=0;i<60;i++){
+            const r=await fetch('https://lthomesilveira-ui.github.io/lts-wealth-/',{cache:'no-store',signal:AbortSignal.timeout(20000)}).catch(()=>null);
+            if(r?.ok&&hash(Buffer.from(await r.arrayBuffer()))===expected){fs.writeFileSync('root-published-verification.json',JSON.stringify({pass:true,entry:'https://lthomesilveira-ui.github.io/lts-wealth-/',release:'V550',head:process.env.GITHUB_SHA,sha256:expected},null,2));return;}
+            await new Promise(r=>setTimeout(r,10000));
+          }throw Error('The exact V550 root has not been served');})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: Verify the live public root in both browsers
+        if: github.ref == 'refs/heads/main'
+        env:
+          ROOT_TARGET: https://lthomesilveira-ui.github.io/lts-wealth-/
+        run: node .github/scripts/lts_root_v550_browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: root-v550-presentation-evidence
+          path: |
+            qa/root-v550/
+            root-published-verification.json
