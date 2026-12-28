@@ -51,8 +51,9 @@
    const roots={Dashboard:'.v168-dashboard',Despesas:'.v168-expenses','Patrimônio':'.v168-wealth','Atualizações':'.v168-updates'};
    const root=document.querySelector(roots[V]||'__missing__');if(!root)return;
    const head=root.querySelector('.v168-head')||root.firstElementChild;
-   let badge=head.querySelector('[data-display-freshness]');
-   if(!badge){badge=el('p',null,'presentation-freshness');badge.dataset.displayFreshness='';head.append(badge);}
+   let badge=head.querySelector('[data-display-freshness]')||head.querySelector('.v168-source');
+   if(!badge){badge=el('p',null,'presentation-freshness');head.append(badge);}
+   badge.dataset.displayFreshness='';badge.classList.add('presentation-freshness');
    let text;
    if(V==='Despesas'){
     const report=window.__LTS_V175_STATE?.expense?.data||window.__LTS_V168_STATE?.expense?.data;
@@ -140,7 +141,7 @@
    finally{if(watched&&owner===state.owner)state.pending=Math.max(0,state.pending-1);schedule();}
   };
   const style=el('style');style.textContent='.presentation-flow-status,.presentation-freshness{font-size:12px;line-height:1.5;color:#516579;margin:6px 0;overflow-wrap:anywhere}.presentation-flow-status{font-weight:600}.presentation-count-subtotal{display:none!important}.presentation-old,.presentation-coverage-gap{color:#86591e}.presentation-coverage-gap{font-size:12px;line-height:1.5;margin:8px 0}.presentation-count-composition{font-size:12px;line-height:1.5;margin:8px 0}.presentation-count-composition>summary{cursor:pointer;min-height:32px}.presentation-count-composition>p{margin:6px 0}html:not([data-display-flow="ready"]) .fx87-mesa{opacity:.38;pointer-events:none;user-select:none}';document.head.append(style);
-  style.textContent+='html[data-display-flow="partial"] .fx87-mesa,html[data-display-flow="error"] .fx87-mesa{pointer-events:auto;user-select:auto}';
+  style.textContent+='html[data-display-flow="partial"] .fx87-mesa,html[data-display-flow="error"] .fx87-mesa{pointer-events:auto;user-select:auto}.presentation-freshness{white-space:normal!important;max-width:100%;box-sizing:border-box}.presentation-freshness.presentation-old{color:#82551c!important;background:#fff6e8!important;border:1px solid #e5cfaa;font-weight:650!important;padding:6px 10px;border-radius:8px}';
   window.__LTS_PRESENTATION_549={installed:true,financialWrites:0,paint,model:M};paint();
  }
  function install(){

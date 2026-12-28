@@ -1,3 +1,5 @@
+V549 adds a loading guard, source-date labels, the existing decision-list composition and consistent expense presentation. Net worth and vehicle equity are suspended for separate source review. No financial engine, source record or classification is changed.
+
 # Current execution sources
 
 V548 preserves classification choices until a receipt is confirmed, checks income after a lost acknowledgement, and refreshes the expense and card queues without cancelling their own reads.
