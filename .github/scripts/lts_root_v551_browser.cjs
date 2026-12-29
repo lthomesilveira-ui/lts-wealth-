@@ -49,12 +49,12 @@ async function run(browser,engine,width){
   await shot(h.page,prefix+'-ready');
   phase='planning';await nav(h.page,'Planejamento');assert.match(await h.page.locator('[data-root551-plan-range]').innerText(),/02\/01\/2032.*05\/01\/2032/);
   assert.match(await h.page.locator('[data-root551-plan] .v136-hero').innerText(),/-R\$\s*700,00/);assert.match(await h.page.locator('[data-root551-plan] .v136-hero').innerText(),/4 dias negativos/);
-  await closed(h.page,'[data-root551-annual]');await closed(h.page,'[data-root551-plan-comparison]');await noLeak(h.page);await shot(h.page,prefix+'-planning',true);
+  await closed(h.page,'[data-root551-annual]');await closed(h.page,'[data-root551-plan-comparison]');assert.equal(await h.page.locator('[data-root-bank-evidence]').isVisible(),false);await noLeak(h.page);await shot(h.page,prefix+'-planning',true);
   await h.page.locator('[data-root551-annual]>summary').click();await h.page.locator('[data-root551-plan-comparison]>summary').click();await shot(h.page,prefix+'-planning-open',true);
   assert.match(await h.page.locator('[data-root551-annual]').innerText(),/inclui vestings futuros/);assert.match(await h.page.locator('[data-root551-annual]').innerText(),/Déficit informado após vestings\s+R\$\s*0,00/);
   phase='wealth';await nav(h.page,'Patrimônio');await h.page.waitForSelector('[data-root551-wealth-cash]');const wealth=h.page.locator('[data-root551-wealth-cash]');
   assert.match(await wealth.innerText(),/1\.000,00.*200,00.*1\.200,00.*25,00.*1\.225,00/s);assert.equal(await h.page.locator('.v136-main>strong').innerText(),'Indisponível');
-  await closed(h.page,'[data-root551-cash-origin]');await noLeak(h.page);await shot(h.page,prefix+'-wealth',true);
+  await closed(h.page,'[data-root551-cash-origin]');assert.equal(await h.page.locator('[data-root-bank-evidence]').isVisible(),false);await noLeak(h.page);await shot(h.page,prefix+'-wealth',true);
   await wealth.locator('details>summary').click();assert.match(await wealth.innerText(),/700,00.*300,00/s);await shot(h.page,prefix+'-wealth-open',true);
   phase='retirement';const dataBeforeGoal=hash(await h.page.evaluate(()=>({product:D,flow:FLOWQ}))),callsBeforeGoal=h.calls.length;
   await nav(h.page,'Aposentadoria');await closed(h.page,'[data-root551-goal-premises]');assert.match(await h.page.locator('[data-root551-goal-results]').innerText(),/40\.000\.000,00.*30\.000\.000,00.*24\.000\.000,00/s);await noLeak(h.page);await shot(h.page,prefix+'-retirement',true);

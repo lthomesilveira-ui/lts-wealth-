@@ -96,7 +96,14 @@
  }
  let planSignature=null;
  function enhancePlanning(){if(V!=='Planejamento')return;const signature=JSON.stringify([summary(),current(),D?.planning_executive]);if(signature!==planSignature){const old=A.querySelector('[data-root551-plan]');if(old){old.outerHTML=planHTML();planSignature=signature;}}const button=A.querySelector('[data-root551-open-flow]');if(button)button.onclick=()=>{V='Fluxo Diário';renderNav();render();};}
- function paint(){if(!D)return;goalNav();enhanceFreshness();enhanceFlow();enhanceWealth();enhancePlanning();}
+ function sourceDisclosure(){
+  if(V!=='Planejamento'&&V!=='Patrimônio')return;
+  const details=A.querySelector('[data-root551-cash-origin]');if(!details)return;
+  let sources=A.querySelector('[data-root-bank-evidence]');
+  if(!sources){sources=el('p','root551-origin');sources.dataset.rootBankEvidence='';const docs=window.LTSRootPresentation550.evidence(D,'Extrato');sources.textContent=docs.length?'Extratos: '+docs.map(x=>x.name+' · '+date(x.date)).join(' | '):'Datas documentais não informadas.';}
+  if(sources.parentElement!==details)details.append(sources);
+ }
+ function paint(){if(!D)return;goalNav();enhanceFreshness();enhanceFlow();enhanceWealth();enhancePlanning();sourceDisclosure();}
  const originalPlanning=planejamento;planejamento=planHTML;
  const originalRender=render;render=function(){if(V==='Aposentadoria'){renderGoal();goalNav();return;}const result=originalRender.apply(this,arguments);paint();return result;};
  const originalNav=renderNav;renderNav=function(){const result=originalNav.apply(this,arguments);goalNav();return result;};
