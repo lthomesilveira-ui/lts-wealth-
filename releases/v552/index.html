@@ -32,7 +32,7 @@
   else {root.LTSAccess552=api;root.supabase={createClient:api.createClient};}
 })(typeof window==='undefined'?globalThis:window,function(root){
   'use strict';
-  const STORE='lts_supabase_session_v1',refreshes=new Map(),reads=new Map();
+  const STORE='lts_supabase_session_v1',refreshes=new Map(),refreshFailures=new Map(),reads=new Map();
   const readNames=new Set(['lts_browser_product_v1','lts_browser_cash_today_v242','lts_browser_prepared_month_v509',
     'lts_browser_flow_v3','lts_browser_flow_v242','lts_browser_expense_executive_v3',
     'lts_browser_income_review_queue_v296','lts_browser_expense_review_queue_v229','lts_browser_card_review_queue_v312',
@@ -97,7 +97,9 @@
   function createClient(U,K){
     async function refresh(s){
       if(!s?.refresh_token)throw issue('Sua sessão terminou. Entre novamente.','session_not_found',401);
-      if(refreshes.has(s.refresh_token))return refreshes.get(s.refresh_token);
+      const key=U+'|'+s.refresh_token,prior=refreshFailures.get(key),age=prior?Date.now()-prior.at:null;
+      if(prior&&age>=0&&age<2000)throw prior.error;
+      if(refreshes.has(key))return refreshes.get(key);
       const work=(async()=>{
         try{
           const j=await request(U+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
@@ -105,14 +107,15 @@
           const n={access_token:j.access_token,refresh_token:j.refresh_token,token_type:j.token_type||'bearer',expires_in:j.expires_in||3600,expires_at:now()+(j.expires_in||3600),user:j.user};
           // A logout or a newer sign-in wins over an older response.
           if(read()?.refresh_token!==s.refresh_token)throw issue('O acesso mudou. Recarregue a página.','CANCELLED');
-          write(n);return n;
+          write(n);refreshFailures.delete(key);return n;
         }catch(e){
           // Network failures are not evidence of revocation. Never discard a token on a 5xx or timeout.
           if([400,401].includes(e?.status)&&['refresh_token_not_found','refresh_token_already_used','session_not_found','invalid_grant'].includes(e?.code)&&read()?.refresh_token===s.refresh_token)write(null);
+          if(transient(e))refreshFailures.set(key,{error:e,at:Date.now()});
           throw e;
-        }finally{refreshes.delete(s.refresh_token);}
+        }finally{refreshes.delete(key);}
       })();
-      refreshes.set(s.refresh_token,work);return work;
+      refreshes.set(key,work);return work;
     }
     async function session(){const s=read();return s?.expires_at&&s.expires_at<now()+60?refresh(s):s;}
     return {auth:{

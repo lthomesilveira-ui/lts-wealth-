@@ -8,9 +8,10 @@ function harness(fetch){const localStorage=makeStorage(),sessionStorage=makeStor
 const user={id:'test-owner'},session={access_token:'synthetic-access',refresh_token:'synthetic-refresh',expires_at:4102444800,user};
 const response=(status,data)=>({ok:status>=200&&status<300,status,json:async()=>data});
 test('a refresh timeout preserves the local session and reports a bounded recoverable error',async()=>{
- const h=harness(()=>new Promise(()=>{}));h.localStorage.setItem('lts_supabase_session_v1',JSON.stringify({...session,expires_at:1}));
+ let calls=0;const h=harness(()=>{calls++;return new Promise(()=>{});});h.localStorage.setItem('lts_supabase_session_v1',JSON.stringify({...session,expires_at:1}));
  const start=Date.now(),r=await h.api.createClient('https://example.invalid','public-test').auth.getSession();
  assert.equal(r.error.code,'DEADLINE');assert(Date.now()-start<500);assert.equal(JSON.parse(h.localStorage.getItem('lts_supabase_session_v1')).refresh_token,'synthetic-refresh');
+ const repeated=await h.api.createClient('https://example.invalid','public-test').auth.getSession();assert.equal(repeated.error.code,'DEADLINE');assert.equal(calls,1,'the startup handoff must not repeat the same failed refresh immediately');
 });
 test('concurrent clients share one refresh and a newer logout cannot be undone by a delayed reply',async()=>{
  let calls=0,finish;const h=harness(()=>{calls++;return new Promise(r=>finish=r);});h.localStorage.setItem('lts_supabase_session_v1',JSON.stringify({...session,expires_at:1}));
