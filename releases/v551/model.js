@@ -24,7 +24,7 @@
   from=day(from);to=day(to);if(!flow||!from||!to||serial(to)<serial(from)||flow.error)return{status:'missing',from,to};
   const raw=[...(flow.historical?.days||[]),...(flow.current_future?.days||[])].filter(x=>day(x.date)>=from&&day(x.date)<=to).sort((a,b)=>a.date.localeCompare(b.date));
   if(!unique(raw,x=>day(x.date)))return{status:'incomplete',from,to};
-  const rows=raw.map(x=>{const c=x.fix86_columns||{};return{date:day(x.date),cash:number(x.historical?(c.saldo_final_operacional??x.Consolidado?.bank_balance):(c.saldo_final_operacional??c.saldo_final)),d0:number(c.saldo_apos_d0_1??c.liq_d0_1),vested:number(c.saldo_apos_rsu),fgts:number(c.saldo_apos_fgts)};});
+  const rows=raw.map(x=>{const c=x.fix86_columns||{};return{date:day(x.date),cash:number(x.historical?(c.saldo_final_operacional??x.Consolidado?.bank_balance):(c.saldo_final_operacional??c.saldo_final)),d0:number(c.saldo_apos_d0_1??c.liq_d0_1),vested:number(c.saldo_apos_rsu),fgts:number(c.saldo_apos_fgts),resources:{d0:number(c.liq_d0_1_recurso),vested:number(c.rsus_vested),fgts:number(c.fgts)}};});
   const expected=serial(to)-serial(from)+1;
   if(flow.partial===true||flow.historical?.complete===false||flow.current_future?.complete===false||rows.length!==expected||rows.some((x,i)=>x.cash===null||serial(x.date)!==serial(from)+i))return{status:'incomplete',from,to,knownDays:rows.length,expectedDays:expected};
   const worst=key=>rows.some(x=>x[key]===null)?null:rows.reduce((a,b)=>b[key]<a[key]?b:a,rows[0]);
