@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 jobs:
+  cash-flow-acceptance:
+    uses: ./.github/workflows/cash-flow-acceptance.yml
+    permissions:
+      contents: read
   stability:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

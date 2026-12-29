@@ -59,8 +59,8 @@
           let response;
           try{response=await root.fetch(url,{...init,signal:controller.signal});}
           catch(e){if(external?.aborted)throw issue('Consulta cancelada.','CANCELLED');
-            if(expired)throw issue('A conexão demorou. Tente novamente.','DEADLINE');
-            throw issue('Não foi possível conectar. Tente novamente.','NETWORK');}
+            if(expired){const failure=issue('The operation was aborted.','DEADLINE');failure.name='AbortError';throw failure;}
+            throw issue(e?.message||'Failed to fetch','NETWORK');}
           let data=null;
           try{data=root.__LTS_V269_PRESENTATION?.takeProduct?.(response)??await response.json();}catch{}
           if(!response.ok){const e=issue(data?.msg||data?.message||data?.error_description||data?.error||'Serviço indisponível.',data?.code||data?.error_code,response.status);throw e;}
@@ -68,7 +68,7 @@
           return data;
         })();
         const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{
-          expired=true;controller.abort();reject(issue('A conexão demorou. Tente novamente.','DEADLINE'));
+          expired=true;controller.abort();const failure=issue('The operation was aborted.','DEADLINE');failure.name='AbortError';reject(failure);
         },options().timeoutMs||deadlineMs);});
         return await Promise.race([operation,deadline]);
       }catch(e){

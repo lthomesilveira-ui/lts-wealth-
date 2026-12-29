@@ -30,6 +30,15 @@ test('invalid credentials and cancelled reads are never retried',async()=>{
  assert.equal((await h.api.createClient('https://example.invalid','test').rpc('lts_browser_product_v1')).error.status,401);assert.equal(calls,1);
  const abort=new AbortController();abort.abort();await h.api.createClient('https://example.invalid','test').rpc('lts_browser_product_v1',{}, {signal:abort.signal});assert.equal(calls,1);
 });
+test('network errors remain compatible with the unchanged projection recovery consumer',async()=>{
+ const legacy=fs.readFileSync('releases/v552/lts-v412-projection-policy.js','utf8');
+ const body=legacy.slice(legacy.indexOf('function retryablePolicyRead(error)'),legacy.indexOf('    async function readPolicy('));
+ const retryable=vm.runInNewContext('('+body.trim()+')');
+ const h=harness(async()=>{throw TypeError('Failed to fetch');});h.localStorage.setItem('lts_supabase_session_v1',JSON.stringify(session));
+ const r=await h.api.createClient('https://example.invalid','test').rpc('lts_browser_projection_policy_v412');assert.equal(r.error.code,'NETWORK');assert.equal(retryable(r.error),true);
+ const slow=harness(()=>new Promise(()=>{}));slow.localStorage.setItem('lts_supabase_session_v1',JSON.stringify(session));
+ const t=await slow.api.createClient('https://example.invalid','test').rpc('lts_browser_projection_policy_v412');assert.equal(retryable(t.error),true);
+});
 test('only an explicitly complete owner-scoped snapshot is cached; a partial response cannot replace it',()=>{
  const h=harness(async()=>response(200,{}));h.localStorage.setItem('lts_supabase_session_v1',JSON.stringify(session));
  const payload={source_complete:true,mvp:{dashboard:{position:{bank_cash:17.25}}}};
