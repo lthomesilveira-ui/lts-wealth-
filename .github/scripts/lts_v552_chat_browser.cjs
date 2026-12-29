@@ -23,6 +23,8 @@ async function run(browser,engine,width){
   await h.page.waitForFunction(()=>document.getElementById('shell')?.contentWindow?.__LTS_V312_CARD_REVIEW?.installed);
   f=h.page.frames().find(x=>x.url().includes('/releases/v552/index.html'));
   await f.waitForFunction(()=>D&&BOOT.phase==='ready'&&!N.classList.contains('hidden'));
+  await f.locator('#lts-release-header').waitFor();assert.equal(await f.locator('#lts-release-header').innerText(),'V552');
+  assert.equal((await f.locator('.brand').innerText()).match(/V552/g)?.length,1,'one visible release marker');
   await f.locator('#wealthChatOpen').click();await f.locator('.wc-question').waitFor();
  }
  try{

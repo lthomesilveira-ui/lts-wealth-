@@ -65,7 +65,6 @@ mobile=mobile.replace('<script defer src="wealth-chat.js">','<script defer src="
 assert 'src="review-outbox.js"' in mobile
 mobile=mobile.replace("msg.textContent='Login: '+(r.error?.message||'falha desconhecida')","msg.textContent=r.error?.code==='invalid_credentials'?'Confira seu e-mail e senha.':'Não foi possível conectar. Tente novamente em instantes.'")
 mobile=mobile.replace('<label>E-mail</label><input id="email" type="email">','<label for="email">E-mail</label><input id="email" type="email" autocomplete="username">').replace('<label>Senha</label><input id="password" type="password">','<label for="password">Senha</label><input id="password" type="password" autocomplete="current-password">')
-mobile=mobile.replace('<b>LTS Wealth</b>','<b>LTS Wealth <span data-lts-public-version style="font-size:12px;font-weight:500">V552</span></b>',1)
 snapshot=r'''
 function bootSnapshot552(){
  const saved=window.LTSAccess552.snapshots.get(window.LTSAccess552.owner());

@@ -8,7 +8,7 @@ for(const path of ['index.html',root+'index.html'])for(const [i,match]of [...fs.
 assert.equal(sha('index.html'),sha(root+'root.html'));
 assert.deepEqual(JSON.parse(fs.readFileSync('mobile/current.json')),{release:'v552',entry:'../releases/v552/app.html'});
 assert.match(fs.readFileSync(root+'app.html','utf8'),/<title>LTS Wealth · V552<\/title>/);
-assert.match(fs.readFileSync(root+'index.html','utf8'),/data-lts-public-version[^>]*>V552<\/span>/);
+assert(!fs.readFileSync(root+'index.html','utf8').includes('data-lts-public-version'),'keep the existing single visible release marker');
 const previous=JSON.parse(fs.readFileSync('releases/v549/manifest.json'));
 const changed=Object.keys(previous.files).filter(n=>m.files[n]!==previous.files[n]);
 assert.deepEqual(changed.sort(),['app.html','index.html','provenance.json','wealth-chat.js','presentation-guard.js','app-sections.js'].sort(),'financial engines and the existing receipt validators stay byte-identical');
