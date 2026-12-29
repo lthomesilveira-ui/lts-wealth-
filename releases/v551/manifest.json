@@ -1,0 +1,16 @@
+{
+  "release": "v551",
+  "version": "v551",
+  "entry": "index.html",
+  "base": "root-v550",
+  "files": {
+    "app.html": "23b2e4a7e580cd84b9deb16d0c1fcb2a259833cbb504da78511926bb3edb596c",
+    "base.html": "8109e6cbd4dd9a566f8ee5a33f60f64ce4b0a4d1f172e326444e14024a2f8e17",
+    "index.html": "23b2e4a7e580cd84b9deb16d0c1fcb2a259833cbb504da78511926bb3edb596c",
+    "model.js": "5a2d52043dcfb4348b1ccdf526616b743e0c57f99cdfdf73ab8248b58d30ab09",
+    "presentation.css": "882ee5193463dd9b7896a38e289a6484ab6cc4ee60a37b59dda5080f406c1b72",
+    "presentation.js": "7c15d1d0202cf6f10bb65fdfe5a24679f1736aaac8ed6d49dcc5ec1b97ed66e0",
+    "previous-root-manifest.json": "ea10eb8dd52fb0ea6f5270cbbd34a5c891699f9457517574b2d2cc8676acc8e2",
+    "provenance.json": "6281138cb073a159afa002a97c011bab4f8ddd1b113999f8c5cef1c130b5f3fe"
+  }
+}

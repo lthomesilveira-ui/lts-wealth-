@@ -1,0 +1,9 @@
+{
+  "release": "v551",
+  "public_entry": "https://lthomesilveira-ui.github.io/lts-wealth-/",
+  "base_root_git_blob": "0e3f8ac95ac6fc757c1aa19ba49ed891c3c85250",
+  "base_root_sha256": "8109e6cbd4dd9a566f8ee5a33f60f64ce4b0a4d1f172e326444e14024a2f8e17",
+  "scope": "Read-only display: shared current bank position; explicitly scoped projection scenarios; independent retirement calculator; hidden provisional values and dated read stamp. No financial record or projection engine edits.",
+  "mobile_entry": "v549 unchanged",
+  "retirement_premises": "Only the owner chooses capital, age and rates in the local view; no financial writes or saved automatic choices."
+}
