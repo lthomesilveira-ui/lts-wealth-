@@ -43,10 +43,10 @@
   const write=s=>{if(s)root.localStorage.setItem(STORE,JSON.stringify(s));else root.localStorage.removeItem(STORE);};
   const errorObject=e=>({message:e?.message||String(e),status:e?.status,code:e?.code,name:e?.name});
   function issue(message,code,status){const e=Error(message);e.code=code;e.status=status;return e;}
-  function transient(e){return ![401,403].includes(e?.status)&&
+  function transient(e){return !['55000','57014'].includes(e?.code)&&![401,403].includes(e?.status)&&
     (['NETWORK','DEADLINE'].includes(e?.code)||[408,429,500,502,503,504,522,524].includes(e?.status));}
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
-  async function request(url,init={},canRetry=false){
+  async function request(url,init={},canRetry=false,deadlineMs=8000){
     const maximum=canRetry?2:1;
     for(let attempt=0;attempt<maximum;attempt++){
       const controller=new AbortController(),external=init.signal;
@@ -69,7 +69,7 @@
         })();
         const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{
           expired=true;controller.abort();reject(issue('A conexão demorou. Tente novamente.','DEADLINE'));
-        },options().timeoutMs||8000);});
+        },options().timeoutMs||deadlineMs);});
         return await Promise.race([operation,deadline]);
       }catch(e){
         if(attempt+1===maximum||!transient(e)||external?.aborted)throw e;
@@ -132,10 +132,10 @@
       try{
         const s=await session();if(!s)throw issue('Sua sessão terminou. Entre novamente.','session_not_found',401);
         const body=JSON.stringify(fn==='lts_browser_product_v1'&&options().scope==='mobile'?{...args,p_mobile_version:483}:args||{});
-        const key=JSON.stringify([s.user?.id,fn,body]);
+        const key=JSON.stringify([U,s.user?.id,fn,body]);
         if(readNames.has(fn)&&!settings.signal&&reads.has(key))return await reads.get(key);
         const work=(async()=>{
-          const data=await request(U+'/rest/v1/rpc/'+encodeURIComponent(fn),{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Accept:'application/json'},body,signal:settings.signal,ltsOnReadStart:settings.onReadStart},readNames.has(fn));
+          const data=await request(U+'/rest/v1/rpc/'+encodeURIComponent(fn),{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Accept:'application/json'},body,signal:settings.signal,ltsOnReadStart:settings.onReadStart},readNames.has(fn),readNames.has(fn)?15000:25000);
           if(fn==='lts_browser_product_v1'&&owner()===s.user?.id)snapshots.put(s.user.id,data);
           return {data,error:null};
         })();
