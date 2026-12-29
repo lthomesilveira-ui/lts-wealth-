@@ -54,7 +54,7 @@ V141_REQUIRED = {
     "updates_focus": "O que realmente precisa de atualização",
     "future_collapse": "Cobertura futura distante",
     "healthy_collapse": "Checks já cobertos / acompanhados",
-    "version_hygiene": "fallback v136 arquivado preservado",
+    "version_hygiene": "fallback público v136 preservado",
     "ui_stamp": "LTS_CANDIDATE_UI='wip35-v141-updates-cipo-backup-shared-flow-document-outcomes'",
     "cipo_documentary_coverage": "card_documentary_coverage",
     "cipo_non_promoting_copy": "Cobertura documental não significa conciliação concluída",
@@ -77,7 +77,7 @@ V140_REQUIRED = {
 }
 
 V139_REQUIRED = {
-    "fallback_guardrail": "v136 permanece arquivado",
+    "fallback_guardrail": "v136 permanece fallback",
     "flow_v4": "lts_browser_flow_v4",
     "updates_action_filter": "original.filter(w.updateIsAction)",
     "updates_context_filter": "original.filter(x=>!w.updateIsAction(x))",
