@@ -1,0 +1,18 @@
+{
+  "release": "v550",
+  "version": "v550",
+  "entry": "index.html",
+  "immutable_entry": "releases/v550/app.html",
+  "files": {
+    "index.html": "8109e6cbd4dd9a566f8ee5a33f60f64ce4b0a4d1f172e326444e14024a2f8e17",
+    "releases/v550/app.html": "8109e6cbd4dd9a566f8ee5a33f60f64ce4b0a4d1f172e326444e14024a2f8e17",
+    "releases/v550/base.html": "cca36731258680cc15a73fbad61c90ddf803358b741fd3ef58fefe5419eb688b",
+    "releases/v550/index.html": "8109e6cbd4dd9a566f8ee5a33f60f64ce4b0a4d1f172e326444e14024a2f8e17",
+    "releases/v550/presentation-model.js": "17bcd083039aa85ce2862c0919ba4b26e8754a94b8821fb519527e1dfa4e8415",
+    "releases/v550/presentation.css": "974bfea54386493a74078d19be90650421e3489cd38b5f187b95e532438d1aa8",
+    "releases/v550/presentation.js": "e2ef113afe17c32ce6822c648630f922b3480fcde4c0309d3728b56f9ff00bc5",
+    "releases/v550/previous-root-manifest.json": "f183677cb4ef25735164952b79f5e86c30b94fb5e83eca589b92aa89efa75925",
+    "releases/v550/provenance.json": "cc9622950de9fff1647fb6de84c6c484c0d5b3266b7f721611c991c9ddefb898",
+    "releases/v550/manifest.json": "fcba0501702476e4f0224c926ca076eab661c23a6ad621b7de15e5bb814f0974"
+  }
+}

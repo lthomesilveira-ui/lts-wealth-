@@ -1,8 +1,8 @@
 name: Root V550 presentation acceptance
 on:
   push:
-    branches: [main, work/v550-root-presentation]
-    paths: ['index.html', 'manifest.json', 'releases/v550/**', '.github/scripts/lts_root_v550*', 'tests/root-presentation/**', '.github/workflows/root-v550-presentation.yml']
+    branches: [work/v550-root-presentation]
+    paths: ['releases/v550/**', '.github/scripts/lts_root_v550*', 'tests/root-presentation/**', '.github/workflows/root-v550-presentation.yml']
 permissions:
   contents: read
 concurrency:

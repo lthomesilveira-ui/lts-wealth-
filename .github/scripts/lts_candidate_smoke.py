@@ -10,7 +10,7 @@ PLANNING_BRIDGE_JS = ROOT / "wip35-v142-planning-bridge-v2.js"
 PARENT = ROOT / "wip35-v141-candidate.html"
 GRANDPARENT = ROOT / "wip35-v140-candidate.html"
 GREATGRANDPARENT = ROOT / "wip35-v139-candidate.html"
-PUBLIC_FALLBACK = ROOT / "index.html"
+PUBLIC_FALLBACK = ROOT / "releases/v550/base.html"
 PUBLIC_FALLBACK_BLOB_SHA = "a130eafe5f7ee5b7f60a95b5ff988669d0c401d9"
 RESULT = ROOT / "candidate-smoke-result.txt"
 
@@ -54,7 +54,7 @@ V141_REQUIRED = {
     "updates_focus": "O que realmente precisa de atualização",
     "future_collapse": "Cobertura futura distante",
     "healthy_collapse": "Checks já cobertos / acompanhados",
-    "version_hygiene": "fallback público v136 preservado",
+    "version_hygiene": "fallback v136 arquivado preservado",
     "ui_stamp": "LTS_CANDIDATE_UI='wip35-v141-updates-cipo-backup-shared-flow-document-outcomes'",
     "cipo_documentary_coverage": "card_documentary_coverage",
     "cipo_non_promoting_copy": "Cobertura documental não significa conciliação concluída",
@@ -77,7 +77,7 @@ V140_REQUIRED = {
 }
 
 V139_REQUIRED = {
-    "fallback_guardrail": "v136 permanece fallback",
+    "fallback_guardrail": "v136 permanece arquivado",
     "flow_v4": "lts_browser_flow_v4",
     "updates_action_filter": "original.filter(w.updateIsAction)",
     "updates_context_filter": "original.filter(x=>!w.updateIsAction(x))",
@@ -171,3 +171,4 @@ def main() -> int:
     RESULT.write_text("\n".join(lines)+"\n",encoding="utf-8"); print(RESULT.read_text(encoding="utf-8")); return 0 if not failures else 1
 
 if __name__ == "__main__": sys.exit(main())
+
