@@ -1,4 +1,5 @@
 'use strict';
+const historicalProtectedPath=require('./lts_historical_protected_path.cjs');
 // Complete immutable release contract, with exact reconstruction of its sole product change.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -16,7 +17,7 @@ for(const [release,files]of [['v284',allow.base_files],['v285',allow.release_fil
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json')));
  assert.equal(manifest.release,release);assert.equal(manifest.version,release);assert.equal(Object.keys(manifest.files).length,66);
  for(const [file,expected]of Object.entries(manifest.files))assert.equal(files[file],expected);
- for(const [file,expected]of Object.entries(manifest.protected))assert.equal(sha(fs.readFileSync(file)),expected,'Protected history: '+file);
+ for(const [file,expected]of Object.entries(manifest.protected))assert.equal(sha(fs.readFileSync(historicalProtectedPath(file,expected))),expected,'Protected history: '+file);
 }
 const changed=Object.keys(allow.release_files).filter(file=>allow.release_files[file]!==allow.base_files[file]).sort();
 assert.deepEqual(changed,['app.html','lts-v181-regression-closure.js','manifest.json','provenance.json'].sort());

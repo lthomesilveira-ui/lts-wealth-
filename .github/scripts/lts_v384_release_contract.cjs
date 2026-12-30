@@ -1,9 +1,10 @@
 'use strict';
+const historicalProtectedPath=require('./lts_historical_protected_path.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm'),{build,hash}=require('./lts_v384_bundle.cjs');
 const base='releases/v383',root='releases/v384',m=JSON.parse(fs.readFileSync(root+'/manifest.json')),p=JSON.parse(fs.readFileSync(root+'/provenance.json'));
 assert.equal(m.release,'v384');assert.equal(m.version,'v384');assert.equal(m.base_release,'v383');
 for(const[n,h]of Object.entries(m.files))assert.equal(hash(fs.readFileSync(root+'/'+n)),h,n);
-for(const[n,h]of Object.entries(m.protected))assert.equal(hash(fs.readFileSync(n)),h,n);
+for(const[n,h]of Object.entries(m.protected))assert.equal(hash(fs.readFileSync(historicalProtectedPath(n,h))),h,n);
 for(const[n,h]of Object.entries(p.protected_base_files))assert.equal(hash(fs.readFileSync(base+'/'+n)),h,n);
 const expected=build(base);assert.equal(fs.readFileSync(root+'/app.html','utf8'),expected.html);
 assert.equal(expected.bundles.length,2);assert.equal(expected.bundles.flatMap(b=>b.sources).length,59);

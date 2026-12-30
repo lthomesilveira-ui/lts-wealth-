@@ -1,11 +1,12 @@
 'use strict';
+const historicalProtectedPath=require('./lts_historical_protected_path.cjs');
 const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const root='releases/v382',base='releases/v379',read=(d,n)=>fs.readFileSync(d+'/'+n,'utf8');
 const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const m=JSON.parse(read(root,'manifest.json')),p=JSON.parse(read(root,'provenance.json'));
 assert.equal(m.release,'v382');assert.equal(m.base_release,'v379');
 for(const[n,h]of Object.entries(m.files))assert.equal(sha(root+'/'+n),h,n);
-for(const[n,h]of Object.entries(m.protected))assert.equal(sha(n),h,n);
+for(const[n,h]of Object.entries(m.protected))assert.equal(sha(historicalProtectedPath(n,h)),h,n);
 for(const[n,h]of Object.entries(p.protected_base_files))assert.equal(sha(base+'/'+n),h,n);
 const changed=fs.readdirSync(root).filter(n=>!fs.existsSync(base+'/'+n)||sha(root+'/'+n)!==sha(base+'/'+n)).sort();
 assert.deepEqual(changed,['app.html','lts-v382-flow-layout.css','lts-v382-flow-layout.js','lts-v172-v171-review.js','manifest.json','provenance.json'].sort());

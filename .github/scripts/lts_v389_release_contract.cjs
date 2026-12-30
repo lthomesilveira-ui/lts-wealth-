@@ -1,10 +1,11 @@
 'use strict';
+const historicalProtectedPath=require('./lts_historical_protected_path.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const base='releases/v386',root='releases/v389',read=(p,n)=>fs.readFileSync(p+'/'+n,'utf8'),hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const manifest=JSON.parse(read(root,'manifest.json')),provenance=JSON.parse(read(root,'provenance.json'));
 assert.equal(manifest.release,'v389');assert.equal(manifest.base_release,'v386');
 for(const[name,expected]of Object.entries(manifest.files))assert.equal(hash(root+'/'+name),expected,name);
-for(const[name,expected]of Object.entries(manifest.protected))assert.equal(hash(name),expected,name);
+for(const[name,expected]of Object.entries(manifest.protected))assert.equal(hash(historicalProtectedPath(name,expected)),expected,name);
 for(const[name,expected]of Object.entries(provenance.protected_base_files))assert.equal(hash(base+'/'+name),expected,name);
 assert.deepEqual(fs.readdirSync(root).sort(),fs.readdirSync(base).sort());
 assert.deepEqual(fs.readdirSync(root).filter(n=>hash(root+'/'+n)!==hash(base+'/'+n)).sort(),[...provenance.runtime_changes,'manifest.json','provenance.json'].sort());

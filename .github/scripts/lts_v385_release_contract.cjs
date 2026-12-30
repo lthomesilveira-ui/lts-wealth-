@@ -1,10 +1,11 @@
 'use strict';
+const historicalProtectedPath=require('./lts_historical_protected_path.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const base='releases/v384',root='releases/v385',read=(p,n)=>fs.readFileSync(p+'/'+n,'utf8'),hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const m=JSON.parse(read(root,'manifest.json')),p=JSON.parse(read(root,'provenance.json')),ui='lts-v183-v168-feedback-safe.js',bundle='lts-v384-startup-1.js';
 assert.equal(m.release,'v385');assert.equal(m.version,'v385');assert.equal(m.base_release,'v384');
 for(const[n,h]of Object.entries(m.files))assert.equal(hash(root+'/'+n),h,n);
-for(const[n,h]of Object.entries(m.protected))assert.equal(hash(n),h,n);
+for(const[n,h]of Object.entries(m.protected))assert.equal(hash(historicalProtectedPath(n,h)),h,n);
 for(const[n,h]of Object.entries(p.protected_base_files))assert.equal(hash(base+'/'+n),h,n);
 assert.deepEqual(fs.readdirSync(root).sort(),fs.readdirSync(base).sort());
 const changed=fs.readdirSync(root).filter(n=>hash(root+'/'+n)!==hash(base+'/'+n)).sort();

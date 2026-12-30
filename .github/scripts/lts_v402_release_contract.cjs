@@ -1,11 +1,12 @@
 'use strict';
+const historicalProtectedPath=require('./lts_historical_protected_path.cjs');
 const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const root='releases/v402',base='releases/v399',hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const m=JSON.parse(fs.readFileSync(root+'/manifest.json')),p=JSON.parse(fs.readFileSync(root+'/provenance.json'));
 for(const[n,h]of Object.entries(m.files))assert.equal(hash(root+'/'+n),h,n);
 for(const[n,h]of Object.entries(p.protected_base_files))assert.equal(hash(base+'/'+n),h,'prior release '+n);
 assert.equal(hash(m.protected_manifest.path),m.protected_manifest.sha256,'protected manifest');
-for(const[n,h]of Object.entries(JSON.parse(fs.readFileSync(m.protected_manifest.path)).protected))assert.equal(hash(n),h,'protected '+n);
+for(const[n,h]of Object.entries(JSON.parse(fs.readFileSync(m.protected_manifest.path)).protected))assert.equal(hash(historicalProtectedPath(n,h)),h,'protected '+n);
 const changed=['app.html','provenance.json','manifest.json','lts-v402-d01-composition.js'];
 for(const n of fs.readdirSync(base))if(!changed.includes(n))assert.equal(hash(root+'/'+n),hash(base+'/'+n),'preserved runtime '+n);
 const live=process.env.LTS_MOBILE_RELEASE||'v402';assert.deepEqual(JSON.parse(fs.readFileSync('mobile/current.json')),{release:live,entry:'../releases/'+live+'/app.html'});

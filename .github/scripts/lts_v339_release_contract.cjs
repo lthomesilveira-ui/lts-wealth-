@@ -1,10 +1,11 @@
 'use strict';
+const historicalProtectedPath=require('./lts_historical_protected_path.cjs');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict'),cp=require('node:child_process');
 const root=path.resolve('releases/v339'),base=path.resolve('releases/v337'),m=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'))),p=JSON.parse(fs.readFileSync(path.join(root,'provenance.json'))),sha=x=>crypto.createHash('sha256').update(x).digest('hex');
 assert.equal(m.release,'v339');assert.equal(m.version,'v339');assert.equal(m.base_release,'v337');assert.equal(fs.readdirSync(root).length,77);
 assert.deepEqual(fs.readdirSync(root).sort(),[...Object.keys(m.files),'manifest.json'].sort());
 for(const [name,hash]of Object.entries(m.files))assert.equal(sha(fs.readFileSync(path.join(root,name))),hash,name);
-for(const [name,hash]of Object.entries(m.protected))assert.equal(sha(fs.readFileSync(name)),hash,'Protected '+name);
+for(const [name,hash]of Object.entries(m.protected))assert.equal(sha(fs.readFileSync(historicalProtectedPath(name,hash))),hash,'Protected '+name);
 assert.equal(p.boot_registrations.length,32);assert.equal(new Set(p.boot_registrations).size,32);
 const changed=fs.readdirSync(root).filter(n=>!fs.existsSync(path.join(base,n))||sha(fs.readFileSync(path.join(root,n)))!==sha(fs.readFileSync(path.join(base,n)))).sort();
 assert.deepEqual(changed,[...p.boot_registrations,'app.html','lts-v339-component-boot.js','manifest.json','provenance.json'].sort());

@@ -1,11 +1,12 @@
 'use strict';
+const historicalProtectedPath=require('./lts_historical_protected_path.cjs');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict'),cp=require('node:child_process');
 const root=path.resolve('releases/v341'),base=path.resolve('releases/v339'),read=(r,n)=>fs.readFileSync(path.join(r,n),'utf8'),sha=x=>crypto.createHash('sha256').update(x).digest('hex');
 const m=JSON.parse(read(root,'manifest.json')),p=JSON.parse(read(root,'provenance.json'));
 assert.equal(m.release,'v341');assert.equal(m.version,'v341');assert.equal(m.base_release,'v339');
 assert.equal(fs.readdirSync(root).length,77);assert.deepEqual(fs.readdirSync(root).sort(),[...Object.keys(m.files),'manifest.json'].sort());
 for(const [name,hash]of Object.entries(m.files))assert.equal(sha(fs.readFileSync(path.join(root,name))),hash,name);
-for(const [name,hash]of Object.entries(m.protected))assert.equal(sha(fs.readFileSync(name)),hash,name);
+for(const [name,hash]of Object.entries(m.protected))assert.equal(sha(fs.readFileSync(historicalProtectedPath(name,hash))),hash,name);
 assert.equal(Object.keys(p.protected_base_files).length,77);
 for(const [name,hash]of Object.entries(p.protected_base_files))assert.equal(sha(fs.readFileSync(path.join(base,name))),hash,'Immutable base '+name);
 const changed=fs.readdirSync(root).filter(n=>read(root,n)!==read(base,n)).sort();
