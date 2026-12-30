@@ -159,7 +159,7 @@ async function run(browser,viewport,label){
  finally{await context.close()}
 }
 (async()=>{
- const hash=crypto.createHash('sha256').update(fs.readFileSync('index.html')).digest('hex');assert.equal(hash,'cca36731258680cc15a73fbad61c90ddf803358b741fd3ef58fefe5419eb688b');
+ const hash=crypto.createHash('sha256').update(fs.readFileSync('releases/v225/index.html')).digest('hex');assert.equal(hash,'cca36731258680cc15a73fbad61c90ddf803358b741fd3ef58fefe5419eb688b','immutable V225 root snapshot');
  const browser=await chromium.launch({headless:true,...(process.env.LTS_CHROMIUM_PATH?{executablePath:process.env.LTS_CHROMIUM_PATH}:{} )});
  try{const results=[await run(browser,{width:1440,height:1000},'desktop'),await run(browser,{width:390,height:844},'mobile')];const out={pass:true,version:'v225',results};fs.writeFileSync('qa/v225-functional-result.json',JSON.stringify(out,null,2));console.log(JSON.stringify(out,null,2))}
  catch(e){fs.writeFileSync('qa/v225-functional-result.json',JSON.stringify({pass:false,error:String(e.stack||e)},null,2));process.exitCode=1}

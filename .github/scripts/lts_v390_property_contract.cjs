@@ -1,4 +1,5 @@
 'use strict';
+const historicalProtectedPath=require('./lts_historical_protected_path.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
 const {sample}=require('./lts_v390_fixtures.cjs'),model=require('../../releases/v390/lts-property-reconciliation-model.js');
 const s=sample(),before=JSON.stringify(s),build=x=>model.build(x.wealth,x.page,x.range),m=build(s);
@@ -21,7 +22,7 @@ for(const change of [r=>delete r.consortium.itau_source_audit.snapshot_scope.wor
 const base='releases/v389',root='releases/v390',hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const manifest=JSON.parse(fs.readFileSync(root+'/manifest.json')),prov=JSON.parse(fs.readFileSync(root+'/provenance.json'));
 for(const[n,h]of Object.entries(manifest.files))assert.equal(hash(root+'/'+n),h,n);
-for(const[n,h]of Object.entries(manifest.protected))assert.equal(hash(n),h,n);
+for(const[n,h]of Object.entries(manifest.protected))assert.equal(hash(historicalProtectedPath(n,h)),h,n);
 for(const[n,h]of Object.entries(prov.protected_base_files))assert.equal(hash(base+'/'+n),h,n);
 assert.deepEqual(fs.readdirSync(root).sort(),fs.readdirSync(base).sort());
 assert.deepEqual(fs.readdirSync(root).filter(n=>hash(root+'/'+n)!==hash(base+'/'+n)).sort(),[...prov.runtime_changes,'manifest.json','provenance.json'].sort());

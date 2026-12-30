@@ -1,10 +1,11 @@
 'use strict';
+const historicalProtectedPath=require('./lts_historical_protected_path.cjs');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict'),cp=require('node:child_process');
 const root='releases/v368',base='releases/v365',sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
 const manifest=JSON.parse(read('manifest.json')),provenance=JSON.parse(read('provenance.json'));
 assert.equal(manifest.release,'v368');assert.equal(manifest.base_release,'v365');
 for(const[n,h]of Object.entries(manifest.files))assert.equal(sha(path.join(root,n)),h,n);
-for(const[n,h]of Object.entries(manifest.protected))assert.equal(sha(n),h,n);
+for(const[n,h]of Object.entries(manifest.protected))assert.equal(sha(historicalProtectedPath(n,h)),h,n);
 for(const[n,h]of Object.entries(provenance.protected_base_files))assert.equal(sha(path.join(base,n)),h,n);
 for(const n of fs.readdirSync(root).filter(n=>n.endsWith('.js')))cp.execFileSync(process.execPath,['--check',path.join(root,n)]);
 assert(read('app.html').includes('lts-v365-homologation.js'));

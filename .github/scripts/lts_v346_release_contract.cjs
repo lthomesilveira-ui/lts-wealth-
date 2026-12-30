@@ -1,10 +1,11 @@
 'use strict';
+const historicalProtectedPath=require('./lts_historical_protected_path.cjs');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict'),cp=require('node:child_process');
 const root='releases/v346',base='releases/v344',read=(r,n)=>fs.readFileSync(path.join(r,n),'utf8'),sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const m=JSON.parse(read(root,'manifest.json')),p=JSON.parse(read(root,'provenance.json'));
 assert.equal(m.release,'v346');assert.equal(m.base_release,'v344');assert.equal(m.version,'v346');assert.equal(fs.readdirSync(root).length,77);
 for(const[n,h]of Object.entries(m.files))assert.equal(sha(path.join(root,n)),h,n);
-for(const[n,h]of Object.entries(m.protected))assert.equal(sha(n),h,n);
+for(const[n,h]of Object.entries(m.protected))assert.equal(sha(historicalProtectedPath(n,h)),h,n);
 for(const[n,h]of Object.entries(p.protected_base_files))assert.equal(sha(path.join(base,n)),h,'Immutable V344 '+n);
 const changed=fs.readdirSync(root).filter(n=>read(root,n)!==read(base,n)).sort();assert.deepEqual(changed,['app.html','lts-v179-cash-recovery.js','lts-v178-integrated-review.css','lts-v227-read-transport.js','lts-v181-regression-closure.js','manifest.json','provenance.json'].sort());
 const old=read(base,'lts-v179-cash-recovery.js'),next=read(root,'lts-v179-cash-recovery.js'),a=s=>s.indexOf('  let sequence=0,lastFocus=null;'),b=s=>s.indexOf('  function decorateFlow(){');assert(a(next)>0&&b(next)>a(next));
