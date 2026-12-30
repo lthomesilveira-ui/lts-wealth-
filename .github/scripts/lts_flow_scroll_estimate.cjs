@@ -45,8 +45,11 @@ async function run(browser,width){
   });
   await h.page.goto((process.env.LTS_BROWSER_BASE||'http://127.0.0.1:8788')+'/releases/'+release+'/app.html');
   const ui=h.page.frameLocator('#shell');
-  await ui.locator('#nav [data-v="Fluxo Diário"]:visible,#dx1MobileNav [data-mobile-route="Fluxo Diário"]:visible').first().click();
   const frame=h.page.frames().find(f=>f.url().includes('/'+release+'/index.html'));
+  // This suite measures the installed Flow controls after opening completes.
+  // A visible foundation menu can precede the final route handlers.
+  await frame.waitForFunction(()=>window.__LTS_V365?.installed&&window.__LTS_V183_FLOW_PERIOD_STATE?.installed&&window.__LTS_DASHBOARD_EXECUTIVE_STATUS?.loaded&&D&&BOOT.phase==='ready');
+  await ui.locator('#nav [data-v="Fluxo Diário"]:visible,#dx1MobileNav [data-mobile-route="Fluxo Diário"]:visible').first().click();
   await frame.waitForFunction(()=>V==='Fluxo Diário'&&!!FLOWQ&&!FLOWLOADING);
   const row=ui.locator('#d-'+date), scroller=ui.getByRole('region',{name:'Dias do fluxo de caixa'});
   const rail=ui.getByRole('slider',{name:'Rolar dias do fluxo'});
