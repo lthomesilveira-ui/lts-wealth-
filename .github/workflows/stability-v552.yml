@@ -2,7 +2,7 @@ name: V552 access and durable classification acceptance
 on:
   push:
     branches: [main, work/v552-stability]
-    paths: ['index.html', 'manifest.json', 'mobile/**', 'releases/v552/**', 'tests/access-v552.test.cjs', '.github/scripts/lts_v552*', '.github/scripts/lts_root_v552*', '.github/scripts/lts_flow_scroll_estimate.cjs', '.github/workflows/stability-v552.yml']
+    paths: ['index.html', 'manifest.json', 'mobile/**', 'releases/v552/**', 'tests/access-v552.test.cjs', '.github/scripts/lts_v552*', '.github/scripts/lts_root_v552*', '.github/scripts/lts_flow_scroll_estimate.cjs', '.github/workflows/cash-flow-acceptance.yml', '.github/workflows/stability-v552.yml']
 permissions:
   contents: read
 jobs:
