@@ -81,3 +81,14 @@ jobs:
             cat .github/scripts/lts_partial_projection.sql
           } | psql -X -v ON_ERROR_STOP=1
           psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_partial_month.sql
+      - name: Verify confirmed recurring receipt date tolerance
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: synthetic
+        run: |
+          recurring_sql=backend/patches/20261229221500_confirmed_recurring_receipt_tolerance_v552.sql
+          {
+            sed '/^CREATE FUNCTION lts_receipt_private_v552.recurring_receipts/,$d' "$recurring_sql"
+            sed -n '/^DO \$tests\$/,/^END \$tests\$;/p' "$recurring_sql"
+          } | psql -X -v ON_ERROR_STOP=1

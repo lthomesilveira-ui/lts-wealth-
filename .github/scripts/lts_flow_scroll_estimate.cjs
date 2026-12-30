@@ -48,7 +48,7 @@ async function run(browser,width){
   const frame=h.page.frames().find(f=>f.url().includes('/'+release+'/index.html'));
   // This suite measures the installed Flow controls after opening completes.
   // A visible foundation menu can precede the final route handlers.
-  try{await frame.waitForFunction(()=>window.__LTS_V365?.installed&&window.__LTS_V183_FLOW_PERIOD_STATE?.installed&&window.__LTS_DASHBOARD_EXECUTIVE_STATUS?.loaded&&D&&BOOT.phase==='ready');}
+  try{await frame.waitForFunction(()=>window.__LTS_V365?.installed&&window.__LTS_V183_FLOW_PERIOD_STATE?.installed&&window.__LTS_V382_FLOW_LAYOUT?.installed&&!window.__LTS_DASHBOARD_EXECUTIVE_STATUS?.loading&&D&&BOOT.phase==='ready');}
   catch(error){console.error('FLOW OPEN',JSON.stringify(await frame.evaluate(()=>({view:V,boot:document.body.dataset.ltsBootState,product:!!D,v365:window.__LTS_V365?.installed,v183:window.__LTS_V183_FLOW_PERIOD_STATE?.installed,dashboard:window.__LTS_DASHBOARD_EXECUTIVE_STATUS,body:document.body.innerText.slice(0,1800)})))+' ERRORS '+JSON.stringify(h.errors)+' READS '+JSON.stringify(h.reads.map(r=>r.name)));throw error;}
   await ui.locator('#nav [data-v="Fluxo Diário"]:visible,#dx1MobileNav [data-mobile-route="Fluxo Diário"]:visible').first().click();
   try{await frame.waitForFunction(()=>V==='Fluxo Diário'&&!!FLOWQ&&!FLOWLOADING);}
