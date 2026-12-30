@@ -24,6 +24,7 @@ jobs:
       - run: |
           python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-flow-acceptance.log 2>&1 &
           LTS_RELEASE=$(node -p "require('./mobile/current.json').release") node .github/scripts/lts_v309_wait_http.cjs
+          node .github/scripts/lts_flow_scroll_estimate.cjs
           node tests/cipo-sale-ui.cjs
           node .github/scripts/lts_review_freshness.cjs
           node .github/scripts/lts_decisions.cjs
@@ -32,7 +33,6 @@ jobs:
           node .github/scripts/lts_bank_projection.cjs
           node .github/scripts/lts_partial_reports.cjs
           node .github/scripts/lts_partial_home.cjs
-          node .github/scripts/lts_flow_scroll_estimate.cjs
           node .github/scripts/lts_flow_due.cjs
 
   forecast-calculation:
@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 5
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: synthetic
         ports:
@@ -81,3 +81,14 @@ jobs:
             cat .github/scripts/lts_partial_projection.sql
           } | psql -X -v ON_ERROR_STOP=1
           psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_partial_month.sql
+      - name: Verify confirmed recurring receipt date tolerance
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: synthetic
+        run: |
+          recurring_sql=backend/patches/20261229221500_confirmed_recurring_receipt_tolerance_v552.sql
+          {
+            sed '/^CREATE FUNCTION lts_receipt_private_v552.recurring_receipts/,$d' "$recurring_sql"
+            sed -n '/^DO \$tests\$/,/^END \$tests\$;/p' "$recurring_sql"
+          } | psql -X -v ON_ERROR_STOP=1

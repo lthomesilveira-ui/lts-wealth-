@@ -1,0 +1,7 @@
+{
+  "release": "v552",
+  "base_release": "v549",
+  "root_base": "v551",
+  "scope": "Bounded access and read retries; preserve session on network failure; owner-scoped complete snapshot; durable local review drafts with explicit receipts. Financial records and readers unchanged.",
+  "authenticated_acceptance": "Pending live validation; upstream service availability is separate."
+}

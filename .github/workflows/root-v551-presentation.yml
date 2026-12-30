@@ -1,8 +1,8 @@
 name: Root V551 cash planning and retirement acceptance
 on:
   push:
-    branches: [main, work/v551-cash-planning-goal]
-    paths: ['index.html', 'manifest.json', 'releases/v551/**', '.github/scripts/lts_root_v551*', 'tests/root-v551/**', '.github/workflows/root-v551-presentation.yml']
+    branches: [work/v551-cash-planning-goal]
+    paths: ['releases/v551/**', '.github/scripts/lts_root_v551*', 'tests/root-v551/**', '.github/workflows/root-v551-presentation.yml']
 permissions:
   contents: read
 concurrency:

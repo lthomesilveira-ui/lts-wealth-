@@ -1,0 +1,60 @@
+name: V552 access and durable classification acceptance
+on:
+  push:
+    branches: [main, work/v552-stability]
+    paths: ['index.html', 'manifest.json', 'mobile/**', 'releases/v552/**', 'tests/access-v552.test.cjs', '.github/scripts/lts_v552*', '.github/scripts/lts_root_v552*', '.github/scripts/lts_flow_scroll_estimate.cjs', '.github/workflows/cash-flow-acceptance.yml', '.github/workflows/stability-v552.yml']
+permissions:
+  contents: read
+jobs:
+  superseded-branch-validations:
+    if: github.ref == 'refs/heads/work/v552-stability'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node .github/scripts/lts_v552_obsolete_runs.cjs
+        env:
+          VALIDATION_BRANCH: work/v552-stability
+          VALIDATION_HEAD: ${{ github.sha }}
+          VALIDATION_TOKEN: ${{ github.token }}
+  cash-flow-acceptance:
+    uses: ./.github/workflows/cash-flow-acceptance.yml
+    permissions:
+      contents: read
+  stability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node .github/scripts/lts_v552_contract.cjs
+      - run: node --test tests/access-v552.test.cjs tests/classification-save.test.cjs
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - name: Render root, recovery, partial states and persisted classifications
+        run: |
+          python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-v552-http.log 2>&1 &
+          node .github/scripts/lts_root_v552_browser.cjs
+          node .github/scripts/lts_v552_chat_browser.cjs
+          node .github/scripts/lts_v552_access_browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v552-synthetic-stability-evidence
+          path: |
+            qa/root-v552/
+            qa/v552/

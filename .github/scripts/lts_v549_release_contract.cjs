@@ -10,6 +10,6 @@ const changed=Object.keys(current.files).filter(n=>current.files[n]!==old.files[
 for(const n of ['lts-v463-debt-model.js','lts-v463-debt-ui.js','lts-v407-wealth-summary.js','lts-v421-scenario-model.js','lts-v441-budget-model.js','lts-v412-projection-policy.js','applications.js'])assert.equal(hash(root+n),hash(base+n),'no engine or suspended wealth change: '+n);
 const bundle=fs.readFileSync(root+'app-sections.js','utf8');
 for(const n of ['presentation-model.js','presentation-guard.js'])assert.equal(bundle.split(fs.readFileSync(root+n,'utf8').trim()).length,2,'exact bundled presentation source');
-assert.deepEqual(JSON.parse(fs.readFileSync('mobile/current.json')),{release:'v549',entry:'../releases/v549/app.html'});
+const currentRelease=process.env.LTS_MOBILE_RELEASE||'v549';assert.deepEqual(JSON.parse(fs.readFileSync('mobile/current.json')),{release:currentRelease,entry:'../releases/'+currentRelease+'/app.html'});
 assert.match(fs.readFileSync(root+'app.html','utf8'),/<title>LTS Wealth · V549<\/title>/);
 console.log(JSON.stringify({pass:true,assets:Object.keys(current.files).length,immutable_previous:true,engine_assets_unchanged:true,wealth_item_suspended:true}));
