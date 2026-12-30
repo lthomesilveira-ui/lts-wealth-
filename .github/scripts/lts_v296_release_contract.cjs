@@ -18,6 +18,6 @@ assert(income.includes('window.LTSCategoryRegistry?.attach(select)'));
 assert(income.includes("if(V==='Fluxo Diário')await loadFlowRange"));
 assert(!income.includes('preview.options.includes(select.value)'));
 assert(!income.includes('textContent=String(err'));
-for(const n of fs.readdirSync(root).filter(n=>n.endsWith('.js')))cp.execFileSync(process.execPath,['--check',path.join(root,n)],{stdio:'pipe'});
+for(const n of fs.readdirSync(root).filter(n=>n.endsWith('.js')))historicalProtectedPath.checkSyntax(path.join(root,n));
 cp.execFileSync(process.execPath,['.github/scripts/lts_v295_release_contract.cjs'],{stdio:'pipe'});
 console.log(JSON.stringify({pass:true,release:'v296',changed,files:fs.readdirSync(root).length,protected_bytes:true,financial_source_writes:false}));

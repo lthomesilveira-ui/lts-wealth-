@@ -65,5 +65,5 @@ rewrite('lts-v225-open-finance.js',[
 assert.equal(p.frontend_only,true);assert.equal(p.backend_changed,false);assert.equal(p.financial_source_data_changed,false);
 assert.equal(p.physical_mobile_validated,false);assert.equal(p.private_http_validated,false);
 assert.equal(p.boot_registrations.length,32);
-for(const name of ['lts-v225-open-finance.js','lts-v227-read-transport.js'])cp.execFileSync(process.execPath,['--check',path.join(root,name)],{stdio:'pipe'});
+for(const name of ['lts-v225-open-finance.js','lts-v227-read-transport.js'])historicalProtectedPath.checkSyntax(path.join(root,name));
 console.log(JSON.stringify({pass:true,release:'v341',files:77,changed_runtime_assets:2,unchanged_other_runtime_assets:true,financial_code_outside_scheduling_exact:true,existing_read_deadlines_exact:true,immutable_base_files:77,backend_changed:false}));

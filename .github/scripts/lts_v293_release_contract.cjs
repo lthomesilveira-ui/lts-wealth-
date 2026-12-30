@@ -14,6 +14,6 @@ assert(source.includes("lts_browser_future_bank_v293"));
 assert(source.includes('x.identity?.destination_bank===ACC'));
 assert(source.includes('overdue_unconfirmed'));
 assert(!source.includes('Elas ainda não alteram a projeção por conta.'));
-for(const n of fs.readdirSync(root).filter(n=>n.endsWith('.js')))cp.execFileSync(process.execPath,['--check',path.join(root,n)],{stdio:'pipe'});
+for(const n of fs.readdirSync(root).filter(n=>n.endsWith('.js')))historicalProtectedPath.checkSyntax(path.join(root,n));
 cp.execFileSync(process.execPath,['.github/scripts/lts_v291_release_contract.cjs'],{stdio:'pipe'});
 console.log(JSON.stringify({pass:true,release:'v293',changed,files:fs.readdirSync(root).length,protected_bytes:true,historical_sources_preserved:true}));

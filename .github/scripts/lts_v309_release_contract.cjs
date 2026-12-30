@@ -8,6 +8,6 @@ for(const [name,hash]of Object.entries(m.files)){assert.equal(path.basename(name
 for(const [name,hash]of Object.entries(m.protected))assert.equal(sha(fs.readFileSync(historicalProtectedPath(name,hash))),hash,'Protected '+name);
 const changed=fs.readdirSync(root).filter(n=>sha(fs.readFileSync(path.join(root,n)))!==sha(fs.readFileSync(path.join(base,n)))).sort();
 assert.deepEqual(changed,['app.html','lts-v183-v168-feedback-safe.js','lts-v183-wealth-debt-integrity.js','manifest.json','provenance.json'].sort());
-for(const n of fs.readdirSync(root).filter(n=>n.endsWith('.js')))cp.execFileSync(process.execPath,['--check',path.join(root,n)],{stdio:'pipe'});
+for(const n of fs.readdirSync(root).filter(n=>n.endsWith('.js')))historicalProtectedPath.checkSyntax(path.join(root,n));
 cp.execFileSync(process.execPath,['.github/scripts/lts_v308_release_contract.cjs'],{stdio:'pipe'});
 console.log(JSON.stringify({pass:true,release:'v309',changed,files:fs.readdirSync(root).length,protected_bytes:true,financial_source_writes:false}));

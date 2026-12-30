@@ -8,6 +8,6 @@ for(const [name,hash]of Object.entries(m.files))assert.equal(sha(fs.readFileSync
 for(const [name,hash]of Object.entries(m.protected))assert.equal(sha(fs.readFileSync(historicalProtectedPath(name,hash))),hash,'Protected '+name);
 const changed=fs.readdirSync(root).filter(n=>!fs.existsSync(path.join(base,n))||sha(fs.readFileSync(path.join(root,n)))!==sha(fs.readFileSync(path.join(base,n)))).sort();
 assert.deepEqual(changed,['app.html','lts-v227-read-transport.js','manifest.json','provenance.json'].sort());
-for(const n of fs.readdirSync(root).filter(n=>n.endsWith('.js')))cp.execFileSync(process.execPath,['--check',path.join(root,n)],{stdio:'pipe'});
+for(const n of fs.readdirSync(root).filter(n=>n.endsWith('.js')))historicalProtectedPath.checkSyntax(path.join(root,n));
 cp.execFileSync(process.execPath,['.github/scripts/lts_v333_release_contract.cjs'],{stdio:'pipe'});
 console.log(JSON.stringify({pass:true,release:'v335',files:fs.readdirSync(root).length,changed,protected_bytes:true}));

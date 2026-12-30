@@ -23,5 +23,5 @@ assert.equal(read(root,'lts-v337-month-overview.js'),expected,'Only the month-fo
 assert.equal(p.frontend_only,true);assert.equal(p.backend_changed,false);assert.equal(p.financial_source_data_changed,false);
 assert.equal(p.physical_mobile_validated,false);assert.equal(p.private_http_validated,false);
 assert.deepEqual(p.runtime_changes,['lts-v337-month-overview.js']);assert.equal(p.boot_registrations.length,32);
-cp.execFileSync(process.execPath,['--check',path.join(root,'lts-v337-month-overview.js')],{stdio:'pipe'});
+historicalProtectedPath.checkSyntax(path.join(root,'lts-v337-month-overview.js'));
 console.log(JSON.stringify({pass:true,release:'v342',files:77,changed_runtime_assets:1,unchanged_other_runtime_assets:true,monthly_calculations_exact:true,financial_code_outside_month_selection_exact:true,read_deadlines_exact:true,immutable_base_files:77,backend_changed:false}));

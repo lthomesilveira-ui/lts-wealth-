@@ -12,6 +12,6 @@ const allowed=['app.html','manifest.json','provenance.json','lts-category-regist
 const changed=fs.readdirSync(root).filter(name=>!fs.existsSync(path.join(base,name))||sha(fs.readFileSync(path.join(base,name)))!==sha(fs.readFileSync(path.join(root,name)))).sort();
 assert.deepEqual(changed,allowed.sort(),'Bounded V290 UI scope');
 for(const file of ['app.html','index.html'])for(const [,src]of fs.readFileSync(path.join(root,file),'utf8').matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)){assert(!/^https?:/.test(src));assert(fs.existsSync(path.resolve(root,src.split('?')[0])),'Missing '+src);}
-for(const file of fs.readdirSync(root).filter(n=>n.endsWith('.js')))cp.execFileSync(process.execPath,['--check',path.join(root,file)],{stdio:'pipe'});
+for(const file of fs.readdirSync(root).filter(n=>n.endsWith('.js')))historicalProtectedPath.checkSyntax(path.join(root,file));
 cp.execFileSync(process.execPath,['.github/scripts/lts_v285_release_contract.cjs'],{stdio:'pipe'});
 console.log(JSON.stringify({pass:true,release:'v290',files:fs.readdirSync(root).length,changed,index_unchanged:true,protected_bytes:true}));

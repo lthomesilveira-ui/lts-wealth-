@@ -16,6 +16,6 @@ assert(source.includes('overdue_unconfirmed'));
 for(const phrase of ['Próximos 12 meses e confirmações pendentes','agendamento recebido aguarda vínculo','Nenhum foi tratado como pagamento realizado','Sem alterar o total consolidado nem as despesas.'])assert(!source.includes(phrase),'Remove processing narrative: '+phrase);
 assert(source.includes('agendamento a conferir.'));
 assert(source.includes('lts-schedule-update'));
-for(const n of fs.readdirSync(root).filter(n=>n.endsWith('.js')))cp.execFileSync(process.execPath,['--check',path.join(root,n)],{stdio:'pipe'});
+for(const n of fs.readdirSync(root).filter(n=>n.endsWith('.js')))historicalProtectedPath.checkSyntax(path.join(root,n));
 cp.execFileSync(process.execPath,['.github/scripts/lts_v293_release_contract.cjs'],{stdio:'pipe'});
 console.log(JSON.stringify({pass:true,release:'v295',changed,files:fs.readdirSync(root).length,protected_bytes:true,historical_sources_preserved:true}));

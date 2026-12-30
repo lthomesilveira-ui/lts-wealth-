@@ -21,6 +21,6 @@ for(const name of p.boot_registrations){
 }
 assert.deepEqual(p.initializers_refactored.slice().sort(),Object.keys(anchors).sort());
 const app=fs.readFileSync(path.join(root,'app.html'),'utf8');assert(app.indexOf('lts-v339-component-boot.js')<app.indexOf('lts-v227-read-transport.js'),'Coordinator is available before component scripts');
-for(const name of fs.readdirSync(root).filter(x=>x.endsWith('.js')))cp.execFileSync(process.execPath,['--check',path.join(root,name)],{stdio:'pipe'});
+for(const name of fs.readdirSync(root).filter(x=>x.endsWith('.js')))historicalProtectedPath.checkSyntax(path.join(root,name));
 cp.execFileSync(process.execPath,['.github/scripts/lts_v337_release_contract.cjs'],{stdio:'pipe'});
 console.log(JSON.stringify({pass:true,release:'v339',files:77,registered_components:32,financial_runtime_prefixes_exact:true,read_transport_and_core_exact:true,protected_releases_exact:true}));
