@@ -1,0 +1,62 @@
+name: V553 conversational classification acceptance
+on:
+  push:
+    branches: [main, work/v553-chat]
+    paths: ['index.html','manifest.json','mobile/**','releases/v553/**','tests/chat-language-v553.test.cjs','.github/scripts/lts_v553*','.github/workflows/chat-v553.yml','supabase/migrations/*v553.sql']
+  pull_request:
+    paths: ['releases/v553/**','.github/scripts/lts_v553*','tests/chat-language-v553.test.cjs','supabase/migrations/*v553.sql']
+permissions:
+  contents: read
+jobs:
+  chat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node .github/scripts/lts_v553_contract.cjs
+      - run: node --test tests/chat-language-v553.test.cjs tests/access-v552.test.cjs tests/classification-save.test.cjs
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - name: Render natural replies, corrections, deferrals and bounded installments
+        run: |
+          python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-v553-http.log 2>&1 &
+          node .github/scripts/lts_v553_chat_browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v553-conversation-synthetic-evidence
+          path: qa/v553/
+  correction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify correction ownership, source preservation and receipt concurrency
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_v553_correction_fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261230215819_wealth_chat_confirmed_correction_v553.sql
+          psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_v553_correction_tests.sql
