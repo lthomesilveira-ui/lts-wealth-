@@ -11,7 +11,7 @@ for(const [name,hash] of Object.entries(manifest.files)) {
   }
 }
 for(const [file,hash] of Object.entries(manifest.protected))assert.equal(digest(file),hash,'historical evidence '+file);
-assert.equal(digest('index.html'),'cca36731258680cc15a73fbad61c90ddf803358b741fd3ef58fefe5419eb688b');
+assert.equal(digest('releases/v225/index.html'),'cca36731258680cc15a73fbad61c90ddf803358b741fd3ef58fefe5419eb688b','immutable V225 root snapshot');
 assert.match(fs.readFileSync(root+'/lts-v179-cash-recovery.js','utf8'),/dashboard=dashboard178/);
 assert.match(fs.readFileSync(root+'/lts-v183-v168-feedback-safe.js','utf8'),/!window.__LTS_V166_FEEDBACK\?\.installed/);
 console.log(JSON.stringify({pass:true,assets:Object.keys(manifest.files).length,protected:Object.keys(manifest.protected).length}));

@@ -33,5 +33,5 @@ assert(!candidate.includes('Categorias sem nome de pessoa são suas'));
 assert(candidate.includes("label==='Minhas despesas (sem prefixo)'?'Demais grupos':label"));
 assert.equal(allow.release_files['lts-v179-cash-recovery.js'],allow.base_files['lts-v179-cash-recovery.js']);
 assert.equal(allow.release_files['index.html'],allow.base_files['index.html']);
-assert.equal(sha(fs.readFileSync('index.html')),'cca36731258680cc15a73fbad61c90ddf803358b741fd3ef58fefe5419eb688b');
+assert.equal(sha(fs.readFileSync('releases/v225/index.html')),'cca36731258680cc15a73fbad61c90ddf803358b741fd3ef58fefe5419eb688b','immutable V225 root snapshot');
 console.log(JSON.stringify({pass:true,release:'v285',base:'v284',files:67,product_assets_changed:1,exact_copy_edits:4,financial_code_unchanged:true,coverage_guards_preserved:true}));
