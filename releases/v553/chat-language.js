@@ -4,7 +4,9 @@
   'use strict';
   const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const words=value=>normalize(value).split(' ').filter(Boolean);
-  const singular=word=>word.endsWith('oes')?word.slice(0,-3)+'ao':word.length>4&&word.endsWith('s')?word.slice(0,-1):word;
+  const singular=word=>word.endsWith('oes')?word.slice(0,-3)+'ao':word.endsWith('ns')?word.slice(0,-2)+'m':
+    word.length>4&&word.endsWith('ais')?word.slice(0,-3)+'al':word.length>4&&word.endsWith('eis')?word.slice(0,-3)+'el':
+    word.length>4&&word.endsWith('s')?word.slice(0,-1):word;
   const key=value=>words(value).map(singular).join(' ');
   const values=items=>(Array.isArray(items)?items:[]).map(x=>typeof x==='string'?{value:x,label:x}:x).filter(x=>x&&typeof x.value==='string'&&x.value);
   const phrases=option=>[option.value,option.label,...(option.aliases||[])].filter(Boolean);
@@ -76,7 +78,8 @@
     if(!category&&persons.length===1&&!residual)category=context.category||(!context.needCategory?context.existingCategory:null)||null;
     const beneficiary=persons.length===1?persons[0].value:null;
     const effectivePerson=beneficiary||context.beneficiary||context.existingBeneficiary||null;
-    const needsPerson=Boolean(context.needPerson||(people.length&&/^(saude|educacao|vestuario)$/.test(normalize(category||context.existingCategory))&&!context.existingBeneficiary));
+    const rowNeedsPerson=context.needPerson&&(!category||normalize(category)===normalize(context.existingCategory));
+    const needsPerson=Boolean(rowNeedsPerson||(people.length&&/^(saude|educacao|vestuario)$/.test(normalize(category||context.existingCategory))&&!context.existingBeneficiary));
     const uncertain=/\b(talvez|acho|possivelmente|ou|nao sei|nao lembro|pode ser)\b/.test(original);
     const recipient=original.match(/\b(?:para|pra|do|da|de)\s+([a-z][a-z ]*)$/)?.[1];
     const unknownRecipient=Boolean(category&&normalize(category)==='presentes'&&recipient&&!persons.length&&
@@ -109,7 +112,12 @@
   function seriesCount(item){
     const r=item?.r||{};
     if(item?.kind!=='card'||r.conflict||r.confirmed_exceptions?.length)return 1;
-    return Number.isInteger(r.series_size)&&r.series_size>1&&Array.isArray(r.source_refs)&&r.source_refs.length===r.series_size?r.series_size:1;
+    return Number.isInteger(r.series_size)&&r.series_size>1&&Array.isArray(r.source_refs)&&r.source_refs.includes(r.source_ref)&&
+      new Set(r.source_refs).size===r.series_size&&r.source_refs.length===r.series_size?r.series_size:1;
   }
-  return Object.freeze({normalize,key,command,correctionText,interpret,candidates,suggestions,seriesCount});
+  function merchantEvidence(item){
+    const name=normalize(item?.r?.description||'');
+    return /\bri happy\b/.test(name)?{label:'Loja de brinquedos · site oficial',url:'https://www.rihappy.com.br/',checked:'2026-12-30'}:null;
+  }
+  return Object.freeze({normalize,key,command,correctionText,interpret,candidates,suggestions,seriesCount,merchantEvidence});
 });

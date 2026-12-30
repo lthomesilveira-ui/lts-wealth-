@@ -7,7 +7,7 @@ const sample=process.env.LTS_CHAT_SAMPLE_FILE?JSON.parse(fs.readFileSync(process
 const categories=['Presentes','Brinquedos e presentes','Saúde','Restaurantes','Vestuário','Educação'];
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 function rows(){return Array.from({length:11},(_,i)=>({source_table:'lts_open_finance_staging',source_ref:'00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),
-  source_refs:i===6?['series-a','series-b','series-c']:['source-'+i],decision_key:'review-test-'+i,raw_hash:'b'.repeat(64),
+  source_refs:i===6?['00000000-0000-4000-8000-000000000007','series-b','series-c']:['00000000-0000-4000-8000-'+String(i+1).padStart(12,'0')],decision_key:'review-test-'+i,raw_hash:'b'.repeat(64),
   description:i===0?(sample?.description||'Loja de presentes de teste'):i===6?'Compra parcelada de teste':'Compra de teste '+(i+1),
   amount:i===0?(sample?.amount||17.25):i+12.32,purchase_date:'2026-12-28',account_source:'Cartão fictício',last4:'0000',
   series_size:i===6?3:1}));}
@@ -73,7 +73,7 @@ async function run(browser,engine,width,entry){
     assert(f);await ready();await f.locator('#wealthChatOpen').click();await question().waitFor();
     await count().filter({hasText:'11 pendências'}).waitFor();
     assert.equal(await chat().locator('.wc-manual-picker[open]').count(),0,'manual fallback starts closed');
-    assert(await chat().getByRole('button',{name:'Presentes',exact:true}).isVisible(),'relevant touch suggestion is available before typing');
+    await chat().getByRole('button',{name:'Presentes',exact:true}).waitFor({state:'visible'});
     stage='natural language';
     await classified('Essa compra foi presentes','Presentes');
     await h.page.screenshot({path:out+'/'+prefix+'-natural-receipt.png'});

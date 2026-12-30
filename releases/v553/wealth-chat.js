@@ -191,10 +191,28 @@
     return [r.question_kind!=='person'&&display(r.suggestion?.category),r.suggestion?.beneficiary].filter(Boolean).join(' · ');
   }
   const same=(a,b)=>a&&b&&a.key===b.key&&fingerprint(a.kind,a.r)===fingerprint(b.kind,b.r);
+  function queueCount(state){
+    if(!Object.keys(names).every(kind=>state.data[kind]))return {count:state.items.length,exact:false};
+    let count=0,exact=true;
+    for(const kind of Object.keys(names)){
+      const data=state.data[kind];
+      if(kind==='expense'){
+        const rows=Array.isArray(data.decision_rows)&&data.decision_rows.length===data.row_count?data.decision_rows:
+          data.rows.length===data.row_count?data.rows:null;
+        if(rows)count+=rows.filter(r=>!overlaps(r,state.data.card)&&!state.saved.has(rowId(kind,r))).length;
+        else{exact=false;count+=state.items.filter(item=>item.kind===kind).length;}
+      }else{
+        const keys=kind==='card'&&Array.isArray(data.decision_keys)?data.decision_keys.map(key=>'card|'+key):data.rows.map(r=>rowId(kind,r));
+        count+=Math.max(0,data.row_count-keys.filter(key=>state.saved.has(key)).length);
+      }
+    }
+    count+=dueRows(state.data.expense).filter(r=>!state.saved.has(rowId('due',r))).length;
+    return {count,exact};
+  }
   function queueLabel(state) {
     if(!Object.keys(state.data).length)return 'Conferindo pendências…';
-    const count=state.items.length,partial=state.failed.size||Object.values(state.data).some(d=>d?.next_offset!=null);
-    return count+(partial?'+':'')+' pendência'+(count===1?'':'s')+
+    const {count,exact}=queueCount(state);
+    return count+(!exact?'+':'')+' pendência'+(count===1?'':'s')+
       (state.failed.size?' · consulta parcial':state.reading?' · atualizando':'')+
       (state.deferred?.size?' · '+state.deferred.size+' para depois':'');
   }
@@ -241,7 +259,8 @@
         else scrollEnd(state,true);
       },'wc-show-queue');
       function caption(){
-        toggle.textContent=(state.expanded?'Ocultar fila':'Ver fila')+' · '+items.length+(extra?'+':'');
+        const info=queueCount(state);
+        toggle.textContent=(state.expanded?'Ocultar fila':'Ver fila')+' · '+info.count+(info.exact?'':'+');
         toggle.setAttribute('aria-expanded',String(state.expanded));
       }
       caption();
@@ -257,7 +276,7 @@
         b.append(node('span','wc-index',i+1),text,node('span','wc-chevron','›'));
         wrap.append(b);
       });
-      if(extra)wrap.append(node('small','wc-note','Mostro os primeiros itens. Veja as demais páginas em Ações.'));
+      if(extra)wrap.append(node('small','wc-note','Mostro '+items.length+' itens desta fila. Veja as demais páginas em Ações.'));
       wrap.append(button('Ver todas as ações',()=>goActions(state),'wc-link'));
     }else if(!state.reading)area.append(button('Ver todas as ações',()=>goActions(state),'wc-link'));
     if(!items.length&&state.reading&&!failed.length)area.append(node('p','wc-them','Buscando suas pendências…'));
@@ -441,6 +460,12 @@
       box.append(node('span','wc-prompt',item.kind==='card'?'Como você classificaria essa compra?':'Qual foi a finalidade dessa despesa?'));
     const hint=suggested(item);
     if(hint)box.append(node('span','wc-suggest','Sugestão · '+hint+(orderHint(item.r)&&orderNote(item.r)?' · '+orderNote(item.r):'')));
+    const evidence=language.merchantEvidence(item);
+    if(evidence){
+      const origin=node('details','wc-merchant-origin'),link=node('a','',evidence.label);
+      link.href=evidence.url;link.target='_blank';link.rel='noopener noreferrer';
+      origin.append(node('summary','','Por que estas sugestões?'),link);box.append(origin);
+    }
     return box;
   }
   function setDraft(state,item,proposed,restored) {
@@ -485,7 +510,8 @@
       draft.category=controls.category?controls.category.value||null:category||null;
       draft.beneficiary=controls.beneficiary?.value||null;
       draft.property=controls.property?.value||null;
-      const needsPerson=draft.needPerson || draft.people.length && /^(saude|educacao|vestuario)$/.test(clean(draft.category))&&!r.beneficiary;
+      const needsPerson=draft.needPerson&&(!draft.category||clean(draft.category)===clean(r.category)) ||
+        draft.people.length && /^(saude|educacao|vestuario)$/.test(clean(draft.category))&&!r.beneficiary;
       const missing=draft.needCategory&&!draft.category || draft.homes.length&&!draft.property ||
         needsPerson&&!draft.beneficiary;
       confirm.disabled=!!missing || !(draft.category||draft.beneficiary||draft.property);

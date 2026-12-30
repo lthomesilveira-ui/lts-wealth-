@@ -1,5 +1,6 @@
 name: V553 conversational classification acceptance
 on:
+  workflow_call:
   push:
     branches: [main, work/v553-chat]
     paths: ['index.html','manifest.json','mobile/**','releases/v553/**','tests/chat-language-v553.test.cjs','.github/scripts/lts_v553*','.github/workflows/chat-v553.yml','supabase/migrations/*v553.sql']
@@ -24,7 +25,10 @@ jobs:
           node-version: '22'
       - run: node .github/scripts/lts_v553_contract.cjs
       - run: node --test tests/chat-language-v553.test.cjs tests/access-v552.test.cjs tests/classification-save.test.cjs
-      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npm install --no-save --package-lock=false playwright@1.58.2 jsdom@31.3.0
+      - run: node --test tests/chat-conversation-v553.test.cjs
+        env:
+          LTS_CHAT_DOM_EVIDENCE: qa/v553/conversation-dom-result.json
       - name: Render natural replies, corrections, deferrals and bounded installments
         run: |
           python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-v553-http.log 2>&1 &
