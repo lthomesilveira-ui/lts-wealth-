@@ -24,6 +24,7 @@ jobs:
       - run: |
           python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-flow-acceptance.log 2>&1 &
           LTS_RELEASE=$(node -p "require('./mobile/current.json').release") node .github/scripts/lts_v309_wait_http.cjs
+          node .github/scripts/lts_flow_scroll_estimate.cjs
           node tests/cipo-sale-ui.cjs
           node .github/scripts/lts_review_freshness.cjs
           node .github/scripts/lts_decisions.cjs
@@ -32,7 +33,6 @@ jobs:
           node .github/scripts/lts_bank_projection.cjs
           node .github/scripts/lts_partial_reports.cjs
           node .github/scripts/lts_partial_home.cjs
-          node .github/scripts/lts_flow_scroll_estimate.cjs
           node .github/scripts/lts_flow_due.cjs
 
   forecast-calculation:
