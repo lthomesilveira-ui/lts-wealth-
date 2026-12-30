@@ -1,0 +1,6 @@
+{
+  "release": "v553",
+  "base_release": "v552",
+  "scope": "Portuguese conversation intents, scoped corrections and explicit receipts; root and mobile share the chat. Financial readers and source records preserved.",
+  "authenticated_acceptance": "Tracked separately from synthetic fixtures and publication."
+}

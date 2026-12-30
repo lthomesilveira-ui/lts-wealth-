@@ -1,5 +1,6 @@
 'use strict';
 const {chromium,webkit}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fixture=require('./lts_root_v551_fixture.cjs');
+const expectedRelease=process.env.LTS_EXPECTED_ROOT_RELEASE||'V552';
 const target=process.env.ROOT_TARGET||'http://127.0.0.1:8788/',out='qa/root-v552';fs.mkdirSync(out,{recursive:true});
 const hash=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
 async function setup(browser,width){
@@ -32,7 +33,7 @@ async function run(browser,engine,width){
  try{
   await open(old,new URL('releases/v551/base.html',target).href);const oldSource=await old.page.evaluate(()=>({product:D,flow:FLOWQ}));
   await open(h,target);await h.page.waitForFunction(()=>document.documentElement.dataset.rootFlowState==='ready');
-  assert.equal(h.page.url(),target);assert.equal(await h.page.title(),'LTS Wealth · V552');assert.match(await h.page.locator('.brand').innerText(),/V552/);
+  assert.equal(h.page.url(),target);assert.equal(await h.page.title(),'LTS Wealth · '+expectedRelease);assert.match(await h.page.locator('.brand').innerText(),new RegExp(expectedRelease));
   assert.equal(hash(await h.page.evaluate(()=>({product:D,flow:FLOWQ}))),hash(oldSource));
   const original=await h.page.evaluate(()=>({product:D,flow:FLOWQ})),originalHash=hash(original);
   phase='flow-options';await closed(h.page,'[data-root551-options]');await noLeak(h.page);await shot(h.page,prefix+'-flow');
@@ -72,7 +73,7 @@ async function run(browser,engine,width){
   assert.equal(await h.page.locator('[data-root551-options]').count(),1);assert.equal(await h.page.locator('#nav [data-v="Aposentadoria"]').count(),1);
   assert.equal(hash(await h.page.evaluate(()=>({product:D,flow:FLOWQ}))),originalHash);assert.deepEqual(h.errors,[]);assert.deepEqual(h.writes,[]);
   const geometry=await h.page.evaluate(()=>({width:innerWidth,content:document.documentElement.scrollWidth,warning:document.querySelector('[data-root551-flow-warning]')?.getBoundingClientRect().height||0,options:document.querySelector('[data-root551-options]')?.getBoundingClientRect().height||0}));assert(geometry.content<=geometry.width+2,JSON.stringify(geometry));assert(geometry.warning<90&&geometry.options<60,JSON.stringify(geometry));
-  return{engine,width,pass:true,entry:target,live_public_entry:target.startsWith('https:'),synthetic_data:true,private_session:false,visible_version:'V552',loading,dated_stamp:true,shared_cash_once:true,planning_same_flow:true,conditional_scenario_labeled:true,retirement_requires_owner_inputs:true,retirement_changes_source:false,source_responses_unchanged:true,new_write_requests:h.writes.length,geometry};
+  return{engine,width,pass:true,entry:target,live_public_entry:target.startsWith('https:'),synthetic_data:true,private_session:false,visible_version:expectedRelease,loading,dated_stamp:true,shared_cash_once:true,planning_same_flow:true,conditional_scenario_labeled:true,retirement_requires_owner_inputs:true,retirement_changes_source:false,source_responses_unchanged:true,new_write_requests:h.writes.length,geometry};
  }catch(e){fs.writeFileSync(out+'/'+prefix+'-failure.json',JSON.stringify({phase,error:String(e),errors:h.errors,writes:h.writes,text:(await h.page.locator('body').innerText()).slice(0,16000)},null,2));await shot(h.page,prefix+'-failure',true);throw e;}
  finally{await h.context.close();await old.context.close();}
 }
