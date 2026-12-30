@@ -25,7 +25,7 @@ jobs:
     needs: flow-acceptance
     env:
       LTS_MOBILE_RELEASE: v552
-      LTS_HISTORY_SYNTAX_CACHE: ${{ runner.temp }}/lts-history-syntax
+      LTS_HISTORY_SYNTAX_CACHE: /tmp/lts-history-syntax
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
