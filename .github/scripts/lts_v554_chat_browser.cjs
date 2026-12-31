@@ -113,7 +113,7 @@ async function run(browser,engine,width,entry){
     const geo=await chat().evaluate(e=>({left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right,width:innerWidth,height:e.getBoundingClientRect().height,viewport:innerHeight}));
     assert(geo.left>=-1&&geo.right<=geo.width+1&&geo.height<=geo.viewport+2,JSON.stringify(geo));
     assert.equal(digest(original),originalHash,'all original dates, amounts and sources are unchanged');assert.deepEqual(h.errors,[]);
-    return {pass:true,tested_at:new Date().toISOString(),engine,width,entry,live_public_entry:base.startsWith('https:'),synthetic_data:true,private_session:false,production_writes:0,original_queue:11,final_queue:3,deferred:3,classification_writes:writes.filter(x=>x.type==='classify').length,correction_writes:writes.filter(x=>x.type==='correct').length,trace,geometry:geo};
+    return {pass:true,tested_at:new Date().toISOString(),engine,width,entry,live_public_entry:h.page.url().startsWith('https:'),synthetic_data:true,private_session:false,production_writes:0,original_queue:11,final_queue:3,deferred:3,classification_writes:writes.filter(x=>x.type==='classify').length,correction_writes:writes.filter(x=>x.type==='correct').length,trace,geometry:geo};
   }catch(error){
     fs.writeFileSync(out+'/'+prefix+'-failure.json',JSON.stringify({stage,error:error.stack,errors:h.errors,writes,history,body:f?(await f.locator('body').innerText()).slice(0,15000):''},null,2));
     await h.page.screenshot({path:out+'/'+prefix+'-failure.png'}).catch(()=>{});throw error;
