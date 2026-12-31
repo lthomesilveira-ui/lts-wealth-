@@ -99,7 +99,7 @@ jobs:
           }
           (async()=>{
             try{
-              const manifest=JSON.parse(fs.readFileSync('manifest.json'));assert.equal(manifest.release,'v553');
+              const manifest=JSON.parse(fs.readFileSync('manifest.json'));if(manifest.release!=='v553'){report.skipped=true;report.reason='Superseded by '+manifest.release;return;}assert.equal(manifest.release,'v553');
               assert.equal(hash(fs.readFileSync('index.html')),'3276fe4acc01d3a8e7b613025492d5115b20f4a999a09b37ee687fd674c2b748');
               await checkHttp('','index.html');
               await checkHttp('index.html','index.html');

@@ -50,6 +50,18 @@
    control.dataset.wait=Math.floor((performance.now()-collectionStart)/1000)+' s';
   },1000);
  }
+ // Keep the outer loading notice from covering an authenticated chat's controls.
+ const chatDocuments=new WeakSet();
+ function keepChatControlsClear(doc){
+  if(!doc?.defaultView)return;
+  const sync=()=>{status.style.visibility=doc.getElementById('wealthChat')?.open?'hidden':'';};
+  if(!chatDocuments.has(doc)){
+   chatDocuments.add(doc);
+   doc.defaultView.addEventListener('lts:chat-opened',sync);
+   doc.addEventListener('close',sync,true);
+  }
+  sync();
+ }
  function startClock(){
   if(clock!==null)return;
   document.documentElement.classList.remove('opening-finished');
@@ -61,7 +73,7 @@
    if(shell&&!shell.dataset.mobileBalanceListener){
     shell.dataset.mobileBalanceListener='1';shell.addEventListener('load',()=>markOlderBalances(shell.contentDocument));
    }
-   markOlderBalances(doc);
+   markOlderBalances(doc);keepChatControlsClear(doc);
    const phase=doc?.body?.dataset.ltsBootState;
    if(phase && !['checking','loading','preparing'].includes(phase)){stopClock();return;}
    const message=navigator.onLine===false?'Sem conexão':phase==='checking'?'Verificando acesso…':phase==='loading'||phase==='preparing'?'Carregando dados…':'Abrindo Wealth…';

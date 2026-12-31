@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const n=require('../releases/v553/chat-language.js');
+const n=require('../releases/'+(process.env.LTS_CHAT_RELEASE||'v553')+'/chat-language.js');
 const context={needCategory:true,categories:['Presentes','Brinquedos e presentes','Restaurantes','Saúde','Vestuário','Educação','Farmácia','Despesas Organon'],people:['Lucas','Larissa','Benjamin','Rafiki']};
 for(const [input,category,beneficiary]of [
   ['Essa compra foi presentes','Presentes',null],['foi presentes','Presentes',null],['presente','Presentes',null],

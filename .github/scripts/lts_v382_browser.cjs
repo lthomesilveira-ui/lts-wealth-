@@ -8,7 +8,7 @@ async function setup(browser,width,height,now='2026-10-30T15:00:00Z',refreshDueA
  await ctx.addInitScript(({s,now,refreshDueAtOpen})=>{const NativeDate=Date;window.Date=class extends NativeDate{constructor(...a){super(...(a.length?a:[now]));}static now(){return NativeDate.parse(now);}};localStorage.setItem('lts_supabase_session_v1',JSON.stringify(s));sessionStorage.setItem('lts_of_open_refresh_at',refreshDueAtOpen?'0':String(Date.now()));Object.defineProperty(navigator,'standalone',{get:()=>true});},{s:session,now,refreshDueAtOpen});
  const page=await ctx.newPage(),errors=[],writes=[],reads=[];page.setDefaultTimeout(25000);page.on('pageerror',e=>errors.push(String(e)));
  await ctx.route('**/*',async route=>{
-  const req=route.request(),url=new URL(req.url());if(url.origin===base)return route.continue();if(url.origin!=='https://tadhkamnwtsbdozwkyut.supabase.co')return route.abort();
+  const req=route.request(),url=new URL(req.url()),app=new URL(base);if(url.origin===app.origin&&url.pathname.startsWith(app.pathname.replace(/\/$/,'')+'/'))return route.continue();if(url.origin!=='https://tadhkamnwtsbdozwkyut.supabase.co')return route.abort();
   const name=url.pathname.split('/').pop(),args=JSON.parse(req.postData()||'{}'),send=j=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(j)});reads.push({name,args});
   if(url.pathname==='/auth/v1/token')return send(session);
   if(name==='lts_browser_product_v1')return send({ok:true,mvp:fixture.product()});

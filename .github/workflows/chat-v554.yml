@@ -1,0 +1,90 @@
+name: V554 conversational classification acceptance
+on:
+  workflow_call:
+  push:
+    branches: [main, work/v554-accept-suggestion]
+    paths: ['index.html','manifest.json','mobile/**','releases/v554/**','tests/chat-language-v553.test.cjs','.github/scripts/lts_v554*','.github/workflows/chat-v554.yml','supabase/migrations/*v554.sql']
+  pull_request:
+    paths: ['releases/v554/**','.github/scripts/lts_v554*','tests/chat-language-v553.test.cjs','supabase/migrations/*v554.sql']
+permissions:
+  contents: read
+concurrency:
+  group: v554-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  chat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    env:
+      LTS_CHAT_RELEASE: v554
+      LTS_MOBILE_RELEASE: v554
+      LTS_EXPECTED_ROOT_RELEASE: V554
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node .github/scripts/lts_v554_contract.cjs
+      - run: node --test tests/chat-language-v553.test.cjs tests/access-v552.test.cjs tests/classification-save.test.cjs
+      - run: npm install --no-save --package-lock=false playwright@1.58.2 jsdom@31.3.0
+      - run: node --test tests/chat-conversation-v553.test.cjs
+        env:
+          LTS_CHAT_DOM_EVIDENCE: qa/v554/conversation-dom-result.json
+          LTS_SUGGESTION_EVIDENCE: qa/v554/suggestion-dom-result.json
+      - name: Render natural replies, corrections, deferrals and bounded installments
+        run: |
+          python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-v554-http.log 2>&1 &
+          node .github/scripts/lts_v554_chat_browser.cjs
+          node .github/scripts/lts_v554_suggestion_browser.cjs
+          LTS_CHAT_DASHBOARD_FAIL=1 node .github/scripts/lts_v554_suggestion_browser.cjs
+          node .github/scripts/lts_root_v552_browser.cjs
+      - name: Emit fictional rendered evidence for review
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),path='qa/v554';
+          if(fs.existsSync(path)){
+            const names=fs.readdirSync(path).filter(n=>['suggestion-root-chromium-390','suggestion-mobile-chromium-390'].some(p=>n.startsWith(p))&&['-button.png','-one-tap.png','-chat-during-preparation.png','-failure.png'].some(s=>n.endsWith(s))).slice(0,6);
+            for(const name of names)console.log('V554_IMAGE '+name+' '+fs.readFileSync(path+'/'+name).toString('base64'));
+          }
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v554-conversation-synthetic-evidence
+          path: |
+            qa/v554/
+            qa/root-v552/
+  correction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify correction ownership, source preservation and receipt concurrency
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_v553_correction_fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261230215819_wealth_chat_confirmed_correction_v553.sql
+          psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_v553_correction_tests.sql
+      - name: Prove classification does not wait behind locked derived caches
+        run: bash .github/scripts/lts_v554_invalidation_test.sh
