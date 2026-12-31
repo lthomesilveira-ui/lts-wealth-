@@ -113,7 +113,7 @@ async function run(browser,engine,width,entry){
     const geo=await chat().evaluate(e=>({left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right,width:innerWidth,height:e.getBoundingClientRect().height,viewport:innerHeight}));
     assert(geo.left>=-1&&geo.right<=geo.width+1&&geo.height<=geo.viewport+2,JSON.stringify(geo));
     assert.equal(digest(original),originalHash,'all original dates, amounts and sources are unchanged');assert.deepEqual(h.errors,[]);
-    return {pass:true,engine,width,entry,synthetic_data:true,private_session:false,production_writes:0,original_queue:11,final_queue:3,deferred:3,classification_writes:writes.filter(x=>x.type==='classify').length,correction_writes:writes.filter(x=>x.type==='correct').length,trace,geometry:geo};
+    return {pass:true,tested_at:new Date().toISOString(),engine,width,entry,live_public_entry:h.page.url().startsWith('https:'),synthetic_data:true,private_session:false,production_writes:0,original_queue:11,final_queue:3,deferred:3,classification_writes:writes.filter(x=>x.type==='classify').length,correction_writes:writes.filter(x=>x.type==='correct').length,trace,geometry:geo};
   }catch(error){
     fs.writeFileSync(out+'/'+prefix+'-failure.json',JSON.stringify({stage,error:error.stack,errors:h.errors,writes,history,body:f?(await f.locator('body').innerText()).slice(0,15000):''},null,2));
     await h.page.screenshot({path:out+'/'+prefix+'-failure.png'}).catch(()=>{});throw error;
@@ -122,6 +122,6 @@ async function run(browser,engine,width,entry){
 (async()=>{
   const results=[],engines=process.env.LTS_CHAT_ENGINES?.split(',')||['chromium','webkit'];
   for(const engine of engines){const type=engine==='webkit'?webkit:chromium,browser=await type.launch(engine==='chromium'&&process.env.LTS_CHROMIUM_PATH?{executablePath:process.env.LTS_CHROMIUM_PATH}:{});
-    try{for(const width of (process.env.LTS_CHAT_WIDTHS||'393,1366').split(',').map(Number))for(const entry of ['root','mobile'])results.push(await run(browser,engine,width,entry));}finally{await browser.close();}}
+    try{for(const width of (process.env.LTS_CHAT_WIDTHS||'390,1366').split(',').map(Number))for(const entry of ['root','mobile'])results.push(await run(browser,engine,width,entry));}finally{await browser.close();}}
   fs.writeFileSync(out+'/chat-result.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results));
 })().catch(e=>{console.error(e);process.exitCode=1;});
