@@ -133,6 +133,15 @@ jobs:
           node .github/scripts/lts_v554_suggestion_browser.cjs
         env:
           LTS_BROWSER_BASE: https://lthomesilveira-ui.github.io/lts-wealth-/
+          LTS_CHAT_STEP_EVIDENCE: '1'
+      - name: Emit dated rendered publication evidence for review
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const files=['v554-public-evidence/root-desktop-login.png','v554-public-evidence/mobile-phone-login.png','qa/v554/suggestion-root-chromium-1366-button.png','qa/v554/suggestion-mobile-chromium-390-button.png','qa/v554/suggestion-mobile-chromium-390-one-tap.png','qa/v554/mobile-chromium-390-step-01.png','qa/v554/mobile-chromium-390-step-06.png'];
+          for(const path of files)if(fs.existsSync(path))console.log('V554_PUBLIC_IMAGE '+path+' '+fs.readFileSync(path).toString('base64'));
+          NODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:

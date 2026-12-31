@@ -15,6 +15,12 @@ async function run(browser,engine,width,entry){
   const h=await setup(browser,width,852,'2026-12-30T21:41:00Z'),original=rows(),originalHash=digest(original),saved=new Map(),history=[],writes=[],trace=[];
   let current=original.slice(),f,stage='opening';
   const prefix=entry+'-'+engine+'-'+width;
+  async function record(event){
+    const tested_at=new Date().toISOString();
+    const screenshot=process.env.LTS_CHAT_STEP_EVIDENCE==='1'?out+'/'+prefix+'-step-'+String(trace.length+1).padStart(2,'0')+'.png':null;
+    if(screenshot)await h.page.screenshot({path:screenshot});
+    trace.push({...event,tested_at,...(screenshot?{screenshot}:{})});
+  }
   const rpc=(name,fn)=>h.ctx.route('**/rpc/'+name,r=>fn(r,r.request().postDataJSON()));
   await rpc('lts_browser_card_category_options_v226',r=>r.fulfill({json:{ok:true,categories,aliases:{}}}));
   await rpc('lts_*_review_queue_v*',(r,a)=>{
@@ -61,10 +67,10 @@ async function run(browser,engine,width,entry){
     await f.waitForFunction(n=>document.querySelector('#wealthChat .wc-bar .wc-data>span')?.textContent.startsWith(n+' '),before-1);
     const actual=writes.at(-1);assert.equal(actual.p_category,category);assert.equal(actual.p_beneficiary||null,beneficiary);
     assert.notEqual(await question().innerText(),target,'advance without asking again');
-    trace.push({input:text,understood:{category,beneficiary},confirmation:(await chat().locator('.wc-them').allTextContents()).at(-1),before,after:current.length,next:await question().innerText()});
+    await record({input:text,understood:{category,beneficiary},confirmation:(await chat().locator('.wc-them').allTextContents()).at(-1),before,after:current.length,next:await question().innerText()});
   }
   try{
-    await h.page.goto('http://127.0.0.1:8788/'+(entry==='root'?'':'mobile/'));
+    await h.page.goto((process.env.LTS_BROWSER_BASE||'http://127.0.0.1:8788').replace(/\/$/,'')+'/'+(entry==='root'?'':'mobile/'));
     if(entry==='root')f=h.page;
     else{
       await h.page.waitForFunction(()=>document.getElementById('wealth')?.contentDocument?.getElementById('shell')?.contentDocument?.body?.dataset.ltsBootState==='ready');
@@ -85,25 +91,25 @@ async function run(browser,engine,width,entry){
     await chat().getByText(/Corrigi Compra de teste 5.*Presentes/).waitFor();
     assert.equal(writes.at(-1).type,'correct');assert.equal(writes.at(-1).p_source_ref,original[4].source_ref);
     assert.equal(current.length,prior);assert.equal(await question().innerText(),next,'correction keeps the next question');
-    trace.push({input:'não, foi presentes',understood:{target:original[4].description,category:'Presentes'},confirmation:(await chat().locator('.wc-them').allTextContents()).at(-1),before:prior,after:current.length,next});
+    await record({input:'não, foi presentes',understood:{target:original[4].description,category:'Presentes'},confirmation:(await chat().locator('.wc-them').allTextContents()).at(-1),before:prior,after:current.length,next});
     await send('corrige para saúde da Larissa');await chat().getByText(/Corrigi Compra de teste 5.*Saúde.*Larissa/).waitFor();
     assert.equal(writes.at(-1).p_category,'Saúde');assert.equal(writes.at(-1).p_beneficiary,'Larissa');assert.equal(current.length,prior);
-    trace.push({input:'corrige para saúde da Larissa',understood:{category:'Saúde',beneficiary:'Larissa'},confirmation:(await chat().locator('.wc-them').allTextContents()).at(-1),before:prior,after:current.length,next:await question().innerText()});
+    await record({input:'corrige para saúde da Larissa',understood:{category:'Saúde',beneficiary:'Larissa'},confirmation:(await chat().locator('.wc-them').allTextContents()).at(-1),before:prior,after:current.length,next:await question().innerText()});
     stage='skip and same purchase';
     const writesBeforeSkip=writes.length;await send('pula');await question().filter({hasText:'Compra parcelada de teste'}).waitFor();
     assert.equal(writes.length,writesBeforeSkip);assert.equal(current.length,6);
-    trace.push({input:'pula',understood:'defer without classifying',before:6,after:6,next:await question().innerText()});
+    await record({input:'pula',understood:'defer without classifying',before:6,after:6,next:await question().innerText()});
     await classified('foi presentes','Presentes');
     const beforeBulk=writes.length;await send('todas assim');await chat().getByText(/já vale para as 3 parcelas identificadas/).waitFor();
     assert.equal(writes.length,beforeBulk,'the verified purchase series is not rewritten');assert.equal(current.length,5);
-    trace.push({input:'todas assim',understood:'only the 3 identified installments of the same purchase',confirmation:(await chat().locator('.wc-them').allTextContents()).at(-1),affected_installments:3,before:5,after:5});
+    await record({input:'todas assim',understood:'only the 3 identified installments of the same purchase',confirmation:(await chat().locator('.wc-them').allTextContents()).at(-1),affected_installments:3,before:5,after:5});
     await send('aplica em todas');await chat().getByText(/já vale para as 3 parcelas identificadas/).last().waitFor();assert.equal(writes.length,beforeBulk);
-    for(const input of ['pular','depois']){const prev=await question().innerText();await send(input);await f.waitForFunction(prev=>document.querySelector('#wealthChat .wc-question strong')?.textContent!==prev,prev);assert.equal(writes.length,beforeBulk);trace.push({input,understood:'defer without classifying',before:5,after:5,next:await question().innerText()});}
+    for(const input of ['pular','depois']){const prev=await question().innerText();await send(input);await f.waitForFunction(prev=>document.querySelector('#wealthChat .wc-question strong')?.textContent!==prev,prev);assert.equal(writes.length,beforeBulk);await record({input,understood:'defer without classifying',before:5,after:5,next:await question().innerText()});}
     stage='person clarification';
     await send('saúde');await chat().getByText('Saúde de quem?',{exact:true}).waitFor();assert.equal(current.length,5);
     await h.page.screenshot({path:out+'/'+prefix+'-person-question.png'});
     await chat().getByRole('button',{name:'Larissa',exact:true}).click();await chat().getByText(/Classifiquei Compra de teste 10.*Saúde.*Larissa/).waitFor();assert.equal(current.length,4);
-    trace.push({input:'saúde → toque Larissa',understood:{category:'Saúde',beneficiary:'Larissa'},confirmation:(await chat().locator('.wc-them').allTextContents()).at(-1),before:5,after:4,next:await question().innerText()});
+    await record({input:'saúde → toque Larissa',understood:{category:'Saúde',beneficiary:'Larissa'},confirmation:(await chat().locator('.wc-them').allTextContents()).at(-1),before:5,after:4,next:await question().innerText()});
     stage='final queue';
     await chat().getByRole('button',{name:'Presentes',exact:true}).click();await chat().getByText(/Classifiquei Compra de teste 11.*Presentes/).waitFor();
     await count().filter({hasText:'3 pendências'}).waitFor();assert.equal(current.length,3);

@@ -37,6 +37,12 @@ async function run(browser,engine,width,entry){
  }
  const prefix='suggestion-'+entry+'-'+engine+'-'+width+(dashboardUnavailable?'-dashboard-unavailable':''),chat=()=>f.locator('#wealthChat'),current=()=>chat().locator('.wc-question strong');
  const label=()=>chat().locator('.wc-bar .wc-data>span');
+ async function record(event){
+  const tested_at=new Date().toISOString();
+  const screenshot=process.env.LTS_CHAT_STEP_EVIDENCE==='1'?out+'/'+prefix+'-step-'+String(trace.length+1).padStart(2,'0')+'.png':null;
+  if(screenshot)await h.page.screenshot({path:screenshot});
+  trace.push({...event,tested_at,...(screenshot?{screenshot}:{})});
+ }
  async function send(text){await f.waitForFunction(()=>!document.querySelector('#wealthChat .wc-form button').disabled);await chat().locator('.wc-search').fill(text);await chat().locator('.wc-form button').click();}
  async function receipt(input,action){
   const prior=remaining.length,target=await current().innerText(),n=writes.length;await action();
@@ -44,7 +50,7 @@ async function run(browser,engine,width,entry){
   await f.waitForFunction(n=>document.querySelector('#wealthChat .wc-bar .wc-data>span')?.textContent.startsWith(n+' '),prior-1);
   assert.equal(writes.length,n+1);assert.notEqual(await current().innerText(),target);
   const confirmation=(await chat().locator('.wc-log>p.wc-them').allTextContents()).at(-1);
-  trace.push({input,understood:writes.at(-1).p_category,beneficiary:writes.at(-1).p_beneficiary||null,confirmation,before:prior,after:remaining.length,next:await current().innerText(),writes:1});
+  await record({input,understood:writes.at(-1).p_category,beneficiary:writes.at(-1).p_beneficiary||null,confirmation,before:prior,after:remaining.length,next:await current().innerText(),writes:1});
  }
  try{
   await h.page.goto(base+'/'+(entry==='root'?'':'mobile/'));
@@ -82,7 +88,7 @@ async function run(browser,engine,width,entry){
   await label().filter({hasText:'4 pendências'}).waitFor();assert.equal(remaining.length,4);assert.equal(writes.at(-1).p_beneficiary,'Larissa');
   stage='no suggestion';const prior=writes.length;await send('ok');await chat().getByText('Não há uma sugestão pronta para este item. Qual opção você confirma?',{exact:true}).waitFor();
   assert.equal(writes.length,prior);assert.equal(remaining.length,4);
-  trace.push({input:'ok sem sugestão',writes:0,before:4,after:4});
+  await record({input:'ok sem sugestão',writes:0,before:4,after:4});
   stage='clear and empty feedback';
   await chat().locator('.wc-manual-picker>summary').click();
   await chat().locator('select[name="category"]').selectOption('Presentes');
@@ -98,7 +104,7 @@ async function run(browser,engine,width,entry){
   assert.equal(writes.length,prior);
   await chat().getByRole('button',{name:/Ver fila/}).click();
   const queueGeometry=await chat().locator('.wc-list').boundingBox();assert(queueGeometry.height<=240,JSON.stringify(queueGeometry));
-  trace.push({input:'Limpar / enviar vazio / abrir fila',writes:0,after:remaining.length,queueGeometry});
+  await record({input:'Limpar / enviar vazio / abrir fila',writes:0,after:remaining.length,queueGeometry});
   await h.page.screenshot({path:out+'/'+prefix+'-final.png'});
   const text=await chat().innerText();assert.doesNotMatch(text,/Não identifiquei a categoria|Digite parte do nome|SQLSTATE|source_ref|payload|lts_browser_/i);
   const geometry=await chat().evaluate(e=>({width:innerWidth,content:document.documentElement.scrollWidth,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right,height:e.getBoundingClientRect().height,viewport:innerHeight}));
