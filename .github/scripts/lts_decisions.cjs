@@ -13,7 +13,7 @@ const labels = ['Precisa de você','Em acompanhamento','Status dos bancos','Hist
 async function quietPlanning(ctx,top_actions=[]) {
   const mvp = fixtures.product();
   mvp.dashboard_cockpit.work = {actionable_count:top_actions.length,top_actions};
-  await ctx.route('**/rpc/lts_browser_product_v1', r=>r.fulfill({json:{ok:true,mvp}}));
+  await ctx.route(/\/rpc\/lts_browser_(?:product_v1|open_v556)$/, r=>r.fulfill({json:{ok:true,mvp}}));
   await ctx.route('**/rpc/lts_browser_dashboard_cockpit_v1', r=>r.fulfill({json:mvp.dashboard_cockpit}));
   await ctx.route('**/rpc/lts_browser_recurring_future_gap_audit_v*', r=>r.fulfill({json:{horizon_checks:[],items:[]}}));
 }

@@ -9,7 +9,7 @@ const base = process.env.LTS_BROWSER_BASE || 'http://127.0.0.1:8788';
 async function chart(browser, width, reference) {
   const {page, ctx, errors} = await setup(browser, width, 844);
   const flags = {complete:true, source_complete:true, source_epoch:1, source_revision:'fixture-complete'};
-  await ctx.route('**/rpc/lts_browser_product_v1', route => route.fulfill({json:{ok:true, mvp:product(), ...flags}}));
+  await ctx.route(/\/rpc\/lts_browser_(?:product_v1|open_v556)$/, route => route.fulfill({json:{ok:true, mvp:product(), ...flags}}));
   await ctx.route('**/rpc/lts_browser_flow_v242', route => {
     const args = route.request().postDataJSON();
     return route.fulfill({json:{...response('lts_browser_flow_v242', args), ...flags}});
