@@ -1,0 +1,47 @@
+name: Exact owner classification answers V555
+on:
+  push:
+    branches: [work/v555-owner-answers]
+  pull_request:
+    paths:
+      - 'supabase/migrations/*owner_confirmed_purchase_answers_v555.sql'
+      - '.github/scripts/lts_owner_answers_v555_test.mjs'
+      - '.github/workflows/owner-memory-v555.yml'
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_PASSWORD: synthetic-test-only
+          POSTGRES_DB: owner_memory_fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install test-only PostgreSQL client
+        run: npm install --prefix "$RUNNER_TEMP/v555" --ignore-scripts --no-audit --no-fund pg@8.16.3
+      - name: Test exact matching, non-matches, replay, conflicts, preservation, undo and ACLs
+        env:
+          TZ: UTC
+          LTS_TEST_POSTGRES_URL: postgresql://postgres:synthetic-test-only@localhost:5432/owner_memory_fixture
+        run: |
+          export LTS_TEST_PACKAGE_JSON="$RUNNER_TEMP/v555/package.json"
+          export LTS_MEMORY_SQL="$(find supabase/migrations -name '*owner_confirmed_purchase_answers_v555.sql')"
+          export LTS_MEMORY_RESULT="$RUNNER_TEMP/owner-memory-v555-results.json"
+          node .github/scripts/lts_owner_answers_v555_test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: owner-memory-v555-results
+          path: ${{ runner.temp }}/owner-memory-v555-results.json
+          if-no-files-found: error
