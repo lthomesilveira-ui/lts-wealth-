@@ -11,7 +11,7 @@ async function setup(browser,width,height,now='2026-10-30T15:00:00Z',refreshDueA
   const req=route.request(),url=new URL(req.url()),app=new URL(base);if(url.origin===app.origin&&url.pathname.startsWith(app.pathname.replace(/\/$/,'')+'/'))return route.continue();if(url.origin!=='https://tadhkamnwtsbdozwkyut.supabase.co')return route.abort();
   const name=url.pathname.split('/').pop(),args=JSON.parse(req.postData()||'{}'),send=j=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(j)});reads.push({name,args});
   if(url.pathname==='/auth/v1/token')return send(session);
-  if(name==='lts_browser_product_v1')return send({ok:true,mvp:fixture.product()});
+  if(name==='lts_browser_product_v1'||name==='lts_browser_open_v556')return send({ok:true,complete:true,source_complete:true,mvp:fixture.product()});
   if(name==='lts_browser_income_review_queue_v296'||name==='lts_browser_card_review_queue_v312')return send({ok:true,row_count:0,matched_count:0,additional_count:0,offset:0,next_offset:null,rows:[],category_options:[]});
   if(/^lts_browser_card_cycles_/.test(name))return send(fixture.cards());
   if(/recurring_future_gap/.test(name))return send(fixture.recurring());

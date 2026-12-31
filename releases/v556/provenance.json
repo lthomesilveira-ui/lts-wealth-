@@ -1,0 +1,6 @@
+{
+  "release": "v556",
+  "base_release": "v554",
+  "scope": "Guarded read performance, authoritative complete review counts, atomic card save and independent receipt, Portuguese recovery.",
+  "authenticated_acceptance": "Recorded separately; synthetic success is not production acceptance."
+}

@@ -1,0 +1,44 @@
+name: V556 stability and complete classification receipts
+on:
+  workflow_call:
+  push:
+    branches: [work/v556-stability-chat]
+  pull_request:
+    paths: ['releases/v556/**','.github/scripts/lts_v556*','supabase/migrations/*v556.sql','.github/workflows/stability-v556.yml']
+permissions:
+  contents: read
+concurrency:
+  group: v556-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.58.2-noble
+    env:
+      LTS_CHAT_RELEASE: v556
+      LTS_MOBILE_RELEASE: v556
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      LTS_CHAT_STEP_EVIDENCE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2 jsdom@31.3.0 @electric-sql/pglite@0.3.14
+      - run: node .github/scripts/lts_v556_contract.cjs
+      - run: node .github/scripts/lts_v556_backend_test.mjs
+      - run: node --test tests/chat-language-v553.test.cjs tests/chat-conversation-v553.test.cjs tests/access-v552.test.cjs tests/classification-save.test.cjs tests/chat-host-v554.test.cjs
+      - name: Click root and mobile in Chromium and WebKit, mobile and desktop
+        run: |
+          python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/v556-http.log 2>&1 &
+          node .github/scripts/lts_v556_chat_browser.cjs
+          node .github/scripts/lts_v556_suggestion_browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v556-rendered-fictional-evidence
+          path: qa/v556/
