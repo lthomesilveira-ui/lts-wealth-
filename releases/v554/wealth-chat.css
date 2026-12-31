@@ -159,7 +159,7 @@ html:has(#wealthChat[open]),body:has(#wealthChat[open]){overflow:hidden;overscro
 /* V554 explicit acceptance of the current suggestion. */
 #wealthChat button.wc-accept-suggestion{display:flex;width:100%;min-height:52px;margin-top:10px;padding:13px 16px;font-size:16px;white-space:normal;text-align:center;touch-action:manipulation}
 #wealthChat button.wc-suggestion-link{display:block;width:100%;min-height:44px;text-align:left;white-space:normal;touch-action:manipulation}
-@media(min-width:901px){body[data-lts-chat-host="root"] #wealthChatOpen{width:auto;order:0;margin-top:0}}
+@media(min-width:901px){body[data-lts-chat-host="root"] #wealthChatOpen,body:not(.v165-authenticated) #wealthChatOpen{width:auto;order:0;margin-top:0}}
 
 /* V554 keep the open queue inside its own scroll area. */
 #wealthChat .wc-list{max-height:min(28dvh,220px);overflow:auto;overscroll-behavior:contain}

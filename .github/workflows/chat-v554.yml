@@ -49,7 +49,7 @@ jobs:
           node <<'NODE'
           const fs=require('node:fs'),path='qa/v554';
           if(fs.existsSync(path)){
-            const names=fs.readdirSync(path).filter(n=>n.startsWith('suggestion-root-chromium-390')&&['-button.png','-one-tap.png','-failure.png'].some(s=>n.endsWith(s))).slice(0,3);
+            const names=fs.readdirSync(path).filter(n=>['suggestion-root-chromium-390','suggestion-mobile-chromium-390'].some(p=>n.startsWith(p))&&['-button.png','-one-tap.png','-chat-during-preparation.png','-failure.png'].some(s=>n.endsWith(s))).slice(0,6);
             for(const name of names)console.log('V554_IMAGE '+name+' '+fs.readFileSync(path+'/'+name).toString('base64'));
           }
           NODE
