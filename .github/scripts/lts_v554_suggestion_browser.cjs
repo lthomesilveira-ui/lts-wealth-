@@ -99,7 +99,9 @@ async function run(browser,engine,width,entry){
   assert.equal(digest(original),beforeHash);assert.deepEqual(h.errors,[]);
   return {pass:true,tested_at:new Date().toISOString(),dashboard_unavailable_fixture:dashboardUnavailable,release:'V554',engine,width,entry,live_public_entry:base.startsWith('https:'),synthetic_data:true,private_session:false,production_writes:0,source_records_preserved:true,original_queue:11,final_queue:4,buttonGeometry,geometry,closedGeometry,trace};
  }catch(error){
-  fs.writeFileSync(out+'/'+prefix+'-failure.json',JSON.stringify({stage,error:error.stack,writes,body:f?(await f.locator('body').innerText()).slice(0,14000):''},null,2));
+  const failure={prefix,stage,error:error.stack,errors:h.errors,writes,body:f?(await f.locator('body').innerText()).slice(0,14000):''};
+  console.error('V554_SUGGESTION_FAILURE '+JSON.stringify(failure));
+  fs.writeFileSync(out+'/'+prefix+'-failure.json',JSON.stringify(failure,null,2));
   await h.page.screenshot({path:out+'/'+prefix+'-failure.png'}).catch(()=>{});throw error;
  }finally{await h.ctx.close();}
 }

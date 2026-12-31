@@ -40,6 +40,16 @@ jobs:
           node .github/scripts/lts_v554_suggestion_browser.cjs
           LTS_CHAT_DASHBOARD_FAIL=1 node .github/scripts/lts_v554_suggestion_browser.cjs
           node .github/scripts/lts_root_v552_browser.cjs
+      - name: Emit fictional rendered evidence for review
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),path='qa/v554';
+          if(fs.existsSync(path)){
+            const names=fs.readdirSync(path).filter(n=>/^suggestion-root-chromium-390.*-(button|one-tap|failure)\\.png$/.test(n)).slice(0,3);
+            for(const name of names)console.log('V554_IMAGE '+name+' '+fs.readFileSync(path+'/'+name).toString('base64'));
+          }
+          NODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
