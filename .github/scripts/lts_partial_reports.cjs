@@ -93,7 +93,7 @@ async function checkOpeningFailure(browser, cashFirst) {
   const waitForOther=new Promise(resolve=>{release=resolve;});
   const cash={status:'complete',as_of:day,cash:60,bank_positions:[
     {institution:'Banco de teste',balance:60,as_of:'2026-10-29T10:00:00-03:00'}]};
-  await ctx.route('**/rpc/lts_browser_product_v1',async route=>{
+  await ctx.route(/\/rpc\/lts_browser_(?:product_v1|open_v556)$/,async route=>{
     if(cashFirst)await waitForOther;
     await route.fulfill({status:500,json:{message:'Temporary failure'}});
   });

@@ -12,7 +12,7 @@ async function test(browser,width){
  const {page,ctx,errors}=await setup(browser,width,844);
  let complete=false, healthyCash=false;
  if(Number(release.slice(1))>=526)await require('./lts_decisions.cjs').pendingExamples(ctx);
- await ctx.route('**/rpc/lts_browser_product_v1',r=>r.fulfill({json:{
+ await ctx.route(/\/rpc\/lts_browser_(?:product_v1|open_v556)$/,r=>r.fulfill({json:{
   ok:true,mvp:product(),complete,source_complete:complete,source_revision:complete?'complete':'partial',source_epoch:complete?2:1
  }}));
  await ctx.route('**/rpc/lts_browser_flow_v242',r=>r.fulfill({status:503,json:{message:'unavailable'}}));

@@ -11,7 +11,7 @@ async function check(browser, width, scenario) {
   const {ctx,page} = await setup(browser,width,844);
   let reads = 0, writes = 0, releasePolicy;
   const held = new Promise(resolve => {releasePolicy = resolve;});
-  await ctx.route('**/rpc/lts_browser_product_v1', r=>r.fulfill({json:{ok:true,mvp:product()}}));
+  await ctx.route(/\/rpc\/lts_browser_(?:product_v1|open_v556)$/, r=>r.fulfill({json:{ok:true,mvp:product()}}));
   await ctx.route('**/rpc/lts_browser_projection_refresh_v412', r=>{writes++;return r.abort();});
   await ctx.route('**/rpc/lts_browser_projection_policy_v412', async r=>{
     reads++;

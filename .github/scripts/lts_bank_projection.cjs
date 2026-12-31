@@ -12,7 +12,7 @@ async function test(browser,width,monthAvailable) {
  await ctx.route('**/mobile/current.json', r => r.fulfill({json:{release:'v520',entry:'../releases/v520/app.html'}}));
  let complete=false,fail=false,reads=0;
  const flags=()=>({source_complete:complete,source_revision:complete?'closed':'open',source_epoch:complete?2:1,complete});
- await ctx.route('**/rpc/lts_browser_product_v1',r=>r.fulfill({json:{ok:true,mvp:product(),...flags()}}));
+ await ctx.route(/\/rpc\/lts_browser_(?:product_v1|open_v556)$/,r=>r.fulfill({json:{ok:true,mvp:product(),...flags()}}));
  await ctx.route('**/rpc/lts_browser_month_overview_v393',r=>monthAvailable
   ? r.fulfill({json:{...empty(r.request().postDataJSON(),day),cash_complete:complete,...flags()}})
   : r.fulfill({status:400,json:{message:'Unavailable'}}));
