@@ -71,7 +71,7 @@ async function run(browser,engine,width,entry){
    f=h.page.frames().find(x=>x.url().includes('/releases/v557/index.html'));
   }
   assert(f);await f.waitForFunction(partial=>window.LTSWealthChat&&(!partial?D&&!N.classList.contains('hidden'):!LO.classList.contains('hidden')&&document.getElementById('wealthChatOpen')?.isConnected),dashboardUnavailable);
-  assert.equal(await h.page.title(),'LTS Wealth · V556');
+  assert.equal(await h.page.title(),'LTS Wealth · V557');
   if(entry==='mobile')await f.evaluate(()=>bootPhase('preparing',true));
   await f.locator('#wealthChatOpen').click();await current().waitFor();await label().filter({hasText:'11 pendências'}).waitFor();
   const primary=()=>chat().getByRole('button',{name:'Aceitar sugestão: Presentes',exact:true});
@@ -123,10 +123,10 @@ async function run(browser,engine,width,entry){
   await chat().getByRole('button',{name:'Fechar conversa',exact:true}).click();
   const closedGeometry=await f.evaluate(()=>({width:innerWidth,content:document.documentElement.scrollWidth}));assert(closedGeometry.content<=closedGeometry.width+2,JSON.stringify(closedGeometry));
   assert.equal(digest(original),beforeHash);assert.deepEqual(h.errors,[]);
-  return {pass:true,tested_at:new Date().toISOString(),dashboard_unavailable_fixture:dashboardUnavailable,release:'V556',engine,width,entry,live_public_entry:base.startsWith('https:'),synthetic_data:true,private_session:false,production_writes:0,source_records_preserved:true,original_queue:11,final_queue:4,buttonGeometry,geometry,closedGeometry,trace};
+  return {pass:true,tested_at:new Date().toISOString(),dashboard_unavailable_fixture:dashboardUnavailable,release:'V557',engine,width,entry,live_public_entry:base.startsWith('https:'),synthetic_data:true,private_session:false,production_writes:0,source_records_preserved:true,original_queue:11,final_queue:4,buttonGeometry,geometry,closedGeometry,trace};
  }catch(error){
   const failure={prefix,stage,error:error.stack,errors:h.errors,writes,body:f?(await f.locator('body').innerText()).slice(0,14000):'',chatState:f?await f.evaluate(()=>{const e=document.getElementById('wealthChat');return {open:e?.open,display:e&&getComputedStyle(e).display,boot:typeof BOOT==='undefined'?null:BOOT.phase,host:window.LTSChatHost553?.boot(),kept:window.LTSWealthChat?.keepDuringPreparation};}):null};
-  console.error('V556_SUGGESTION_FAILURE '+JSON.stringify(failure));
+  console.error('V557_SUGGESTION_FAILURE '+JSON.stringify(failure));
   fs.writeFileSync(out+'/'+prefix+'-failure.json',JSON.stringify(failure,null,2));
   await h.page.screenshot({path:out+'/'+prefix+'-failure.png'}).catch(()=>{});throw error;
  }finally{await h.ctx.close();}
