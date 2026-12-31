@@ -59,6 +59,7 @@ async function run(browser,engine,width,entry){
   await f.locator('#wealthChatOpen').click();await current().waitFor();await label().filter({hasText:'11 pendências'}).waitFor();
   const primary=()=>chat().getByRole('button',{name:'Aceitar sugestão: Presentes',exact:true});
   await primary().waitFor();await f.waitForFunction(()=>!document.querySelector('.wc-accept-suggestion').disabled);
+  if(entry==='mobile'){await h.page.waitForFunction(()=>getComputedStyle(document.getElementById('openingStatus')).visibility==='hidden'||getComputedStyle(document.getElementById('openingStatus')).display==='none');assert.equal(await h.page.locator('#openingStatus').isVisible(),false,'outer opening notice must not cover chat controls');}
   const buttonGeometry=await primary().boundingBox();assert(buttonGeometry.height>=52&&buttonGeometry.width>=250,JSON.stringify(buttonGeometry));
   await h.page.screenshot({path:out+'/'+prefix+'-button.png'});
   if(entry==='mobile'){

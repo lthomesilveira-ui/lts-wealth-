@@ -107,6 +107,8 @@ jobs:
               await checkHttp('index.html','index.html');
               await checkHttp('mobile/','mobile/index.html');
               await checkHttp('mobile/current.json','mobile/current.json');
+              await checkHttp('mobile/launcher.js','mobile/launcher.js');
+              await checkHttp('releases/v554/index.html','releases/v554/index.html');
               await checkHttp('releases/v554/app.html','releases/v554/app.html');
               for(const name of ['wealth-chat.js','chat-language.js','wealth-chat.css','chat-root.js'])await checkHttp('releases/v554/'+name,'releases/v554/'+name);
               assert.deepEqual(JSON.parse(fs.readFileSync('mobile/current.json')),{release:'v554',entry:'../releases/v554/app.html'});
