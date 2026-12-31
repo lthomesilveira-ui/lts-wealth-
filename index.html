@@ -274,7 +274,7 @@ html:not([data-root-flow-state="ready"]) .fx87-mesa{visibility:hidden!important;
         const key=JSON.stringify([U,s.user?.id,fn,body]);
         if(readNames.has(fn)&&!settings.signal&&reads.has(key))return await reads.get(key);
         const work=(async()=>{
-          const data=await request(U+'/rest/v1/rpc/'+encodeURIComponent(fn),{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Accept:'application/json'},body,signal:settings.signal,ltsOnReadStart:settings.onReadStart},readNames.has(fn),fn==='lts_browser_review_snapshot_v556'?22000:readNames.has(fn)?15000:25000);
+          const data=await request(U+'/rest/v1/rpc/'+encodeURIComponent(fn),{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Accept:'application/json'},body,signal:settings.signal,ltsOnReadStart:settings.onReadStart},readNames.has(fn)&&fn!=='lts_browser_open_v556',fn==='lts_browser_open_v556'?10000:fn==='lts_browser_review_snapshot_v556'?22000:readNames.has(fn)?15000:25000);
           if(fn==='lts_browser_open_v556'&&owner()===s.user?.id)snapshots.put(s.user.id,data);
           return {data,error:null};
         })();
@@ -315,7 +315,7 @@ async function load(){
   LO.classList.remove('hidden');
   A.innerHTML='<div class="empty" role="status">Carregando seu Wealth…</div>';
   let j,error;
-  for(let attempt=0;attempt<3;attempt++){const reply=await S.rpc('lts_browser_product_v1');j=reply.data;error=reply.error;if(!error&&j?.mvp&&j.complete!==false&&j.source_complete!==false&&j.mvp.complete!==false&&j.partial!==true)break;if(error&&[401,403].includes(Number(error.status)))break;if(attempt<2){A.innerHTML='<div class="empty" role="status">Atualizando seu painel…</div>';await root556Pause(700*2**attempt);}}
+  for(let attempt=0;attempt<2;attempt++){const reply=await S.rpc('lts_browser_product_v1');j=reply.data;error=reply.error;if(!error&&j?.mvp&&j.complete!==false&&j.source_complete!==false&&j.mvp.complete!==false&&j.partial!==true)break;if(error)break;if(attempt<1){A.innerHTML='<div class="empty" role="status">Atualizando seu painel…</div>';await root556Pause(700*2**attempt);}}
   if(error||!j?.mvp||j.complete===false||j.source_complete===false||j.mvp.complete===false||j.partial===true){
    root552Recovery('Não foi possível obter o painel completo. Tente novamente em instantes.',owner);return;
   }

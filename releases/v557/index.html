@@ -138,7 +138,7 @@
         const key=JSON.stringify([U,s.user?.id,fn,body]);
         if(readNames.has(fn)&&!settings.signal&&reads.has(key))return await reads.get(key);
         const work=(async()=>{
-          const data=await request(U+'/rest/v1/rpc/'+encodeURIComponent(fn),{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Accept:'application/json'},body,signal:settings.signal,ltsOnReadStart:settings.onReadStart},readNames.has(fn),fn==='lts_browser_review_snapshot_v556'?22000:readNames.has(fn)?15000:25000);
+          const data=await request(U+'/rest/v1/rpc/'+encodeURIComponent(fn),{method:'POST',headers:{apikey:K,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json',Accept:'application/json'},body,signal:settings.signal,ltsOnReadStart:settings.onReadStart},readNames.has(fn)&&fn!=='lts_browser_open_v556',fn==='lts_browser_open_v556'?10000:fn==='lts_browser_review_snapshot_v556'?22000:readNames.has(fn)?15000:25000);
           if(fn==='lts_browser_open_v556'&&owner()===s.user?.id)snapshots.put(s.user.id,data);
           return {data,error:null};
         })();
