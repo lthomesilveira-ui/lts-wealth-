@@ -55,6 +55,7 @@ async function run(browser,engine,width,entry){
   }
   assert(f);await f.waitForFunction(partial=>window.LTSWealthChat&&(!partial?D&&!N.classList.contains('hidden'):!LO.classList.contains('hidden')&&document.getElementById('wealthChatOpen')?.isConnected),dashboardUnavailable);
   assert.equal(await h.page.title(),'LTS Wealth · V554');
+  if(entry==='mobile')await f.evaluate(()=>bootPhase('preparing',true));
   await f.locator('#wealthChatOpen').click();await current().waitFor();await label().filter({hasText:'11 pendências'}).waitFor();
   const primary=()=>chat().getByRole('button',{name:'Aceitar sugestão: Presentes',exact:true});
   await primary().waitFor();await f.waitForFunction(()=>!document.querySelector('.wc-accept-suggestion').disabled);
@@ -106,7 +107,7 @@ async function run(browser,engine,width,entry){
   assert.equal(digest(original),beforeHash);assert.deepEqual(h.errors,[]);
   return {pass:true,tested_at:new Date().toISOString(),dashboard_unavailable_fixture:dashboardUnavailable,release:'V554',engine,width,entry,live_public_entry:base.startsWith('https:'),synthetic_data:true,private_session:false,production_writes:0,source_records_preserved:true,original_queue:11,final_queue:4,buttonGeometry,geometry,closedGeometry,trace};
  }catch(error){
-  const failure={prefix,stage,error:error.stack,errors:h.errors,writes,body:f?(await f.locator('body').innerText()).slice(0,14000):''};
+  const failure={prefix,stage,error:error.stack,errors:h.errors,writes,body:f?(await f.locator('body').innerText()).slice(0,14000):'',chatState:f?await f.evaluate(()=>{const e=document.getElementById('wealthChat');return {open:e?.open,display:e&&getComputedStyle(e).display,boot:typeof BOOT==='undefined'?null:BOOT.phase,host:window.LTSChatHost553?.boot(),kept:window.LTSWealthChat?.keepDuringPreparation};}):null};
   console.error('V554_SUGGESTION_FAILURE '+JSON.stringify(failure));
   fs.writeFileSync(out+'/'+prefix+'-failure.json',JSON.stringify(failure,null,2));
   await h.page.screenshot({path:out+'/'+prefix+'-failure.png'}).catch(()=>{});throw error;
