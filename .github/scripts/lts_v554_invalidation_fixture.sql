@@ -12,8 +12,37 @@ CREATE FUNCTION public.lts_operational_source_key_pre_v242(uuid) RETURNS text LA
 CREATE FUNCTION public.lts_open_finance_checking_positions_v1(uuid) RETURNS jsonb LANGUAGE sql AS $$SELECT '[]'::jsonb$$;
 CREATE FUNCTION public.lts_scheduled_transfer_revision_v293(uuid) RETURNS text LANGUAGE sql AS $$SELECT 'constant-schedules'::text$$;
 CREATE FUNCTION public.lts_flow_read_key_engine_v243(uuid) RETURNS text LANGUAGE sql AS $$SELECT 'constant-flow-key'::text$$;
-CREATE FUNCTION lts_read_private_v430.try_cache_put(uuid,text,date,date,date,jsonb,text) RETURNS void LANGUAGE sql AS $SELECT pg_sleep(0)$;
-CREATE FUNCTION lts_product_refresh_private_v415.try_store_report_v508(uuid,text,date,date,text,jsonb) RETURNS void LANGUAGE sql AS $SELECT pg_sleep(0)$;
+CREATE OR REPLACE FUNCTION lts_read_private_v430.try_cache_put(p_user_id uuid, p_kind text, p_as_of date, p_from date, p_to date, p_payload jsonb, p_fingerprint text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE previous_lock_timeout text;
+BEGIN
+ IF current_setting('transaction_read_only')::boolean THEN RETURN false; END IF;
+ IF NOT pg_try_advisory_xact_lock(hashtextextended(concat_ws('|',
+  'lts:optional-memo-v430',p_user_id::text,p_kind,p_as_of::text,p_from::text,p_to::text),430))
+ THEN RETURN false; END IF;
+ previous_lock_timeout:=current_setting('lock_timeout');
+ BEGIN
+  IF previous_lock_timeout::interval=interval '0'
+   OR previous_lock_timeout::interval>interval '100 milliseconds' THEN
+   PERFORM set_config('lock_timeout','100ms',true);
+  END IF;
+  INSERT INTO public.lts_v229_read_cache(user_id,kind,as_of,from_date,to_date,payload,source_fingerprint,refreshed_at)
+  VALUES(p_user_id,p_kind,p_as_of,p_from,p_to,p_payload,p_fingerprint,clock_timestamp())
+  ON CONFLICT(user_id,kind,as_of,from_date,to_date) DO UPDATE
+   SET payload=excluded.payload,source_fingerprint=excluded.source_fingerprint,refreshed_at=excluded.refreshed_at;
+  PERFORM set_config('lock_timeout',previous_lock_timeout,true);
+ EXCEPTION WHEN read_only_sql_transaction OR lock_not_available OR deadlock_detected THEN
+  -- The failed subtransaction has rolled back both the optional write and
+  -- its local setting. Do not turn a cache collision into missing cash data.
+  RETURN false;
+ END;
+ RETURN true;
+END $function$
+;
+CREATE FUNCTION lts_product_refresh_private_v415.try_store_report_v508(uuid,text,date,date,text,jsonb) RETURNS void LANGUAGE sql AS $$SELECT pg_sleep(0)$$;
 CREATE FUNCTION public.lts_flow_past_operational_v2(uuid,date,date) RETURNS TABLE(event_date date,signed_amount numeric,account_assignment text,excluded_from_spend boolean,category text) LANGUAGE sql AS $$SELECT current_date,123.45::numeric,'Conta fictícia'::text,false,CASE WHEN epoch=1 THEN 'Antes' ELSE 'Depois' END FROM public.lts_read_cache_epoch_v242 WHERE singleton$$;
 CREATE FUNCTION public.lts_browser_flow_v12(date,date) RETURNS jsonb LANGUAGE sql AS $$SELECT jsonb_build_object('flow',jsonb_build_object('historical',jsonb_build_object('days','[]'::jsonb,'events',jsonb_build_array(jsonb_build_object('event_date',current_date,'category',CASE WHEN epoch=1 THEN 'Antes' ELSE 'Depois' END))))) FROM public.lts_read_cache_epoch_v242 WHERE singleton$$;
 CREATE OR REPLACE FUNCTION public.lts_flow_history_read_v229(p_from date, p_to date)
