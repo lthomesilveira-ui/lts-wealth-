@@ -54,7 +54,7 @@ jobs:
             throw last;
           }
           async function visit(name,mobile){
-            const context=await browser.newContext({viewport:mobile?{width:393,height:852}:{width:1366,height:900},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,locale:'pt-BR',timezoneId:'America/Sao_Paulo'});
+            const context=await browser.newContext({viewport:mobile?{width:390,height:852}:{width:1366,height:900},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,locale:'pt-BR',timezoneId:'America/Sao_Paulo'});
             const page=await context.newPage(),errors=[];
             page.on('pageerror',e=>errors.push(e.message));
             const start=performance.now(),result={name,url:origin+(mobile?'mobile/':''),fresh_context:true,authenticated:false};
@@ -128,7 +128,9 @@ jobs:
           })();
           NODE
       - name: Exercise the published chat with isolated fictional account responses
-        run: node .github/scripts/lts_v554_suggestion_browser.cjs
+        run: |
+          node .github/scripts/lts_v554_chat_browser.cjs
+          node .github/scripts/lts_v554_suggestion_browser.cjs
         env:
           LTS_BROWSER_BASE: https://lthomesilveira-ui.github.io/lts-wealth-/
       - uses: actions/upload-artifact@v4

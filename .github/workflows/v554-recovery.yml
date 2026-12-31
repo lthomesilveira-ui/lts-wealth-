@@ -3,7 +3,7 @@ on:
   push:
     branches: [work/v554-release-recovery]
   pull_request:
-    paths: ['supabase/migrations/*prepared_chat_projection_snapshot_v554.sql','tests/chat-host-v554.test.cjs']
+    paths: ['supabase/migrations/*prepared_chat_projection_snapshot_v554.sql','supabase/migrations/*projection_snapshot_completeness_v554.sql','tests/chat-host-v554.test.cjs']
 permissions:
   contents: read
 concurrency:
