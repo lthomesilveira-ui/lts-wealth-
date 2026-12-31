@@ -46,6 +46,10 @@ async function checkCount(frame,n,partial=false) {
     const incomplete=!!document.querySelector('[data-v526-partial="true"]');
     const button=[...document.querySelectorAll('#nav [data-v="Atualizações"],#dx1MobileNav [data-mobile-route="Atualizações"]')].find(b=>b.getClientRects().length);
     const badge=button?.querySelector('.lts-classification-badge')?.textContent;
+    // A partial total must stay explicitly unknown in V556. The available
+    // source rows remain visible; they must never look like an exact total.
+    if(partial&&window.LTSReviewSnapshot556)return summary&&incomplete&&button&&
+      summary.textContent==='…'&&badge==='…';
     return summary && incomplete===partial && button && (n ?
        Number(summary.textContent.match(/\d+/)?.[0])===n && Number(badge?.match(/\d+/)?.[0])===n :
        partial ? !/\b0\b/.test(summary.textContent) && badge!=='0' : !badge);
