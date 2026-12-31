@@ -8,7 +8,28 @@ on:
     paths: ['releases/v554/**','.github/scripts/lts_v554*','tests/chat-language-v553.test.cjs','supabase/migrations/*v554.sql']
 permissions:
   contents: read
+concurrency:
+  group: v554-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
+  superseded-validations:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/work/v554-accept-suggestion'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node .github/scripts/lts_v554_obsolete_runs.cjs
+        env:
+          VALIDATION_BRANCH: work/v554-accept-suggestion
+          VALIDATION_HEAD: ${{ github.sha }}
+          VALIDATION_TOKEN: ${{ github.token }}
   chat:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
