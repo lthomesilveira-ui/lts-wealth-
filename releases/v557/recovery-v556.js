@@ -14,7 +14,7 @@
    if(attempt===0)await wait(700+Math.random()*120);
   }
   if(reply?.error){
-   const error=reply.error;return {...reply,error:{...error,diagnostic:error.message,
+   const error=reply.error;return {...reply,error:{...error,diagnostic:error.diagnostic||error.message,
     message:retryable(error)?'A consulta demorou mais que o esperado. Tente novamente em instantes.':
      [401,403].includes(Number(error.status))?'Não foi possível verificar seu acesso. Entre novamente.':'Não foi possível concluir a consulta. Tente novamente.'}};
   }

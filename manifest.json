@@ -130,7 +130,7 @@
     "releases/v557/presentation-guard.js": "6970bde5d31d8869597c9560eb0366effb44e51fecb2e9dd88e0fe53cb55d971",
     "releases/v557/presentation-model.js": "c2555cf010ec9c8ad3aa079e0b921dd02cc8d9dd43d9db2de54e7bfe12872a08",
     "releases/v557/provenance.json": "75e0df271fac7fa9dde39a83321723ecc2aad7bee005cda753280a6f411099ad",
-    "releases/v557/recovery-v556.js": "cf6eb21878e479d90458b31db56b95147bc435f4797c26c57c3dc1ecc70c98a6",
+    "releases/v557/recovery-v556.js": "066b607c03c71366f351a75ffdc5fe27617014c1ad1dc5595944be0b8c416400",
     "releases/v557/review-outbox.js": "17fc36d3f2e3ccd5003403f1a2ee00e1be92d681a9de694aa0889ae221c0daa8",
     "releases/v557/review-snapshot.js": "0bfa1f0be3f572af9b3b9402b04f1678291204b890c002b6ea5c3883c7484690",
     "releases/v557/root.html": "03d96f3661640fdfb18ff20a0721d0713fa9e4f9ce07f8c9f1d6600fb17b038f",
@@ -139,6 +139,6 @@
     "releases/v557/wealth-chat.js": "3d03532050310176a131ef5dd8730673beb731fa417d60891cef6f559df42cf6",
     "releases/v557/wealth-push.js": "0327371cf71ea7eafd02a4adc7bf4b090827f49d67c9c2f565255f2324c3e269",
     "releases/v557/wip35-v162-flow-recovery.js": "17947cd9eaf92900c0d3e0c7df74fed272f32301955e362a1111ce1ee483dade",
-    "releases/v557/manifest.json": "2bdf2e33f95cde8de0d81709db213b6e84cc589584c30ac25984f25167155c62"
+    "releases/v557/manifest.json": "74c1c031f55b04c9e0028474a23332290f7ce471680c362325daf2784b59562e"
   }
 }

@@ -59,3 +59,12 @@ test('a full or damaged local store fails visibly without discarding earlier ans
  storage.setItem('lts_review_outbox_552:test-owner','broken');assert.throws(()=>outbox.list('test-owner'));assert.equal(storage.getItem('lts_review_outbox_552:test-owner'),'broken');
  storage.removeItem('lts_review_outbox_552:test-owner');storage.setItem=()=>{throw Error('Storage full');};assert.throws(()=>outbox.put('test-owner',{key:'a',item:{},choice:{category:'Presentes'}}),/Storage full/);
 });
+
+test('translated deferred admission retains its diagnostic and never becomes an immediate reread',async()=>{
+ const raw='Expense review is waiting for the existing product refresh';
+ const S={rpc:async()=>({data:null,error:{code:'55000',status:400,message:'Não foi possível concluir a consulta.',diagnostic:raw}})};
+ vm.runInNewContext(fs.readFileSync('releases/v557/recovery-v556.js','utf8'),{S,window:{},setTimeout,Math,Promise});
+ const reply=await S.rpc('lts_browser_expense_review_queue_v229',{});
+ assert.equal(reply.error.diagnostic,raw);assert.doesNotMatch(reply.error.message,/Expense review/);
+ assert.equal(require('../releases/v557/lts-review-read.js').deferred(reply.error),true);
+});
