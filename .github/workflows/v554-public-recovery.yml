@@ -1,12 +1,12 @@
 name: V554 published verification recovery
 on:
   push:
-    branches: [work/v554-public-verification]
+    branches: [work/v554-public-verification, work/v554-visible-proof]
 permissions:
   contents: read
 jobs:
   public-evidence:
-    if: github.ref == 'refs/heads/work/v554-public-verification'
+    if: github.ref == 'refs/heads/work/v554-public-verification' || github.ref == 'refs/heads/work/v554-visible-proof'
     env:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -70,6 +70,11 @@ jobs:
                 const inner=page.frameLocator('#wealth').frameLocator('#shell');
                 await inner.locator('#signin').waitFor({state:'visible',timeout:30000});
                 await inner.locator('#password').waitFor({state:'visible',timeout:5000});
+                await page.frameLocator('#wealth').locator('#gate').waitFor({state:'hidden',timeout:30000});
+                await page.locator('#openingStatus').waitFor({state:'hidden',timeout:10000});
+                await inner.locator('#signin').click({trial:true,timeout:10000});
+                result.loading_overlays_hidden=true;
+                result.login_button_receives_events=true;
                 result.launcher_click_to_login_form_ms=Math.round(performance.now()-clickStart);
                 result.public_open_to_login_form_ms=Math.round(performance.now()-start);
                 assert.equal(await page.title(),'LTS Wealth · V554');
@@ -80,6 +85,8 @@ jobs:
               }else{
                 await page.locator('#signin').waitFor({state:'visible',timeout:30000});
                 await page.locator('#password').waitFor({state:'visible',timeout:5000});
+                await page.locator('#signin').click({trial:true,timeout:10000});
+                result.login_button_receives_events=true;
                 result.public_open_to_login_form_ms=Math.round(performance.now()-start);
                 assert.equal(await page.title(),'LTS Wealth · V554');
                 const version=page.locator('header small');
