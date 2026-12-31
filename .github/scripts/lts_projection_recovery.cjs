@@ -53,6 +53,9 @@ async function check(browser, width, scenario) {
     }
     assert.equal(writes,0);
     console.log(browser.browserType().name(),width,scenario);
+  } catch(error) {
+    console.error(JSON.stringify({scenario,width,reads,writes,states:await Promise.all(page.frames().map(async f=>({url:f.url(),projection:await f.evaluate(()=>window.__LTS_V412_PROJECTION).catch(()=>null)})))}));
+    throw error;
   } finally {releasePolicy(); await ctx.close();}
 }
 (async()=>{

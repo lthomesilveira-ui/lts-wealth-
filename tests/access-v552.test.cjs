@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const source=fs.readFileSync('releases/v552/access.js','utf8');
+const accessRelease=process.env.LTS_ACCESS_RELEASE||'v552';
+const source=fs.readFileSync('releases/'+accessRelease+'/access.js','utf8');
 const makeStorage=()=>{const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k),data};};
 function harness(fetch){const localStorage=makeStorage(),sessionStorage=makeStorage(),window={fetch,localStorage,sessionStorage,LTSAccess552Options:{scope:'root',timeoutMs:15,backoffMs:1}};
  const ctx=vm.createContext({window,setTimeout,clearTimeout,AbortController,Date,Math,Promise,Map,Set,JSON,Error});vm.runInContext(source,ctx);
@@ -31,8 +32,8 @@ test('invalid credentials and cancelled reads are never retried',async()=>{
  assert.equal((await h.api.createClient('https://example.invalid','test').rpc('lts_browser_product_v1')).error.status,401);assert.equal(calls,1);
  const abort=new AbortController();abort.abort();await h.api.createClient('https://example.invalid','test').rpc('lts_browser_product_v1',{}, {signal:abort.signal});assert.equal(calls,1);
 });
-test('network errors remain compatible with the unchanged projection recovery consumer',async()=>{
- const legacy=fs.readFileSync('releases/v552/lts-v412-projection-policy.js','utf8');
+test('network errors remain compatible with the matching projection recovery consumer',async()=>{
+ const legacy=fs.readFileSync('releases/'+accessRelease+'/lts-v412-projection-policy.js','utf8');
  const body=legacy.slice(legacy.indexOf('function retryablePolicyRead(error)'),legacy.indexOf('    async function readPolicy('));
  const retryable=vm.runInNewContext('('+body.trim()+')');
  const h=harness(async()=>{throw TypeError('Failed to fetch');});h.localStorage.setItem('lts_supabase_session_v1',JSON.stringify(session));
@@ -57,4 +58,13 @@ test('a full or damaged local store fails visibly without discarding earlier ans
  const {create}=require('../releases/v552/review-outbox.js'),storage=makeStorage(),outbox=create(storage);
  storage.setItem('lts_review_outbox_552:test-owner','broken');assert.throws(()=>outbox.list('test-owner'));assert.equal(storage.getItem('lts_review_outbox_552:test-owner'),'broken');
  storage.removeItem('lts_review_outbox_552:test-owner');storage.setItem=()=>{throw Error('Storage full');};assert.throws(()=>outbox.put('test-owner',{key:'a',item:{},choice:{category:'Presentes'}}),/Storage full/);
+});
+
+test('translated deferred admission retains its diagnostic and never becomes an immediate reread',async()=>{
+ const raw='Expense review is waiting for the existing product refresh';
+ const S={rpc:async()=>({data:null,error:{code:'55000',status:400,message:'Não foi possível concluir a consulta.',diagnostic:raw}})};
+ vm.runInNewContext(fs.readFileSync('releases/v557/recovery-v556.js','utf8'),{S,window:{},setTimeout,Math,Promise});
+ const reply=await S.rpc('lts_browser_expense_review_queue_v229',{});
+ assert.equal(reply.error.diagnostic,raw);assert.doesNotMatch(reply.error.message,/Expense review/);
+ assert.equal(require('../releases/v557/lts-review-read.js').deferred(reply.error),true);
 });

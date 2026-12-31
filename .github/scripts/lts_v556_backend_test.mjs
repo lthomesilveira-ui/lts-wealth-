@@ -64,5 +64,22 @@ const unknown=(await row(`select lts_product_refresh_private_v415.card_source_ke
 await db.exec(`update public.lts_open_finance_staging set description_raw='Changed fictional source'`);
 const changed=(await row(`select lts_product_refresh_private_v415.card_source_key('00000000-0000-4000-8000-000000000001') k`)).k;
 assert.notEqual(unknown,changed,'unknown trigger contracts must retain full semantic-row fallback');checks++;
+
+// Reproduce the cold-opening ordering bug without changing a production record.
+await db.exec(`CREATE TABLE public.legacy_namespace(usuario_id uuid,chave text,sha256 text);
+ CREATE TABLE public.lts_product_read_cache(user_id uuid primary key,payload_version text,refreshed_at timestamptz);
+ INSERT INTO public.lts_product_read_cache VALUES('00000000-0000-4000-8000-000000000099','fixture',clock_timestamp());
+ CREATE FUNCTION lts_product_refresh_private_v415.status(uuid) RETURNS jsonb LANGUAGE sql AS $$SELECT '{"state":"ready","request_version":1,"completed_version":1}'::jsonb$$;
+ CREATE OR REPLACE FUNCTION public.lts_browser_product_v1(integer) RETURNS jsonb LANGUAGE sql SET search_path=public AS $$
+ SELECT CASE WHEN EXISTS(SELECT FROM public.lts_v229_read_cache WHERE user_id=public.lts_browser_assert_user_v1() AND kind='card_completeness_v269' AND payload->>'source_epoch'=(SELECT epoch::text FROM public.lts_read_cache_epoch_v242 WHERE singleton))
+ THEN '{"mvp":{"dashboard":{"position":{"bank_cash":12.34}}}}'::jsonb ELSE '{"mvp":null}'::jsonb END $$;`);
+const openingMigration=fs.readdirSync('supabase/migrations').find(n=>n.endsWith('_bounded_opening_preflight_v557.sql'));
+await db.exec(fs.readFileSync('supabase/migrations/'+openingMigration,'utf8'));
+j=(await row('select public.lts_browser_open_v556() j')).j;
+assert.equal(j.complete,true,'canonical card precheck precedes the product read');assert.equal(j.mvp.dashboard.position.bank_cash,12.34);assert.equal(j.opening.cache_hit,false);checks+=3;
+j=(await row('select public.lts_browser_open_v556() j')).j;assert.equal(j.opening.cache_hit,true);checks++;
+await db.exec('update public.lts_read_cache_epoch_v242 set epoch=epoch+1');
+j=(await row('select public.lts_browser_open_v556() j')).j;assert.equal(j.opening.cache_hit,false,'a changed financial epoch never reuses the previous complete snapshot');checks++;
+
 console.log(JSON.stringify({pass:true,checks,isolated_postgresql:true,production_writes:0,migration}));
 await db.close();
