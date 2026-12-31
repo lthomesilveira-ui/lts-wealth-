@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const {JSDOM}=require('jsdom');
 const categories=['Presentes','Saúde','Restaurantes','Vestuário','Educação'];
 async function wait(fn,label){const start=Date.now();while(!fn()){if(Date.now()-start>3500)throw Error('Timed out: '+label);await new Promise(r=>setTimeout(r,5));}}
-async function fixture({similar=false,rootBridge=false,suggestion=null}={}){
+async function fixture({similar=false,rootBridge=false,suggestion=null,dashboardUnavailable=false}={}){
  const dom=new JSDOM('<!doctype html><html><body><div id="nav"></div><button id="logout">Sair</button></body></html>',{url:'https://fixture.example.invalid/',runScripts:'outside-only',pretendToBeVisual:true});
  const sample=process.env.LTS_CHAT_SAMPLE_FILE?JSON.parse(fs.readFileSync(process.env.LTS_CHAT_SAMPLE_FILE)):null;
  const w=dom.window,rows=Array.from({length:11},(_,i)=>({source_ref:'fake-'+i,source_refs:i===6?['fake-6','fake-6b','fake-6c']:['fake-'+i],decision_key:'decision-'+i,
@@ -11,12 +11,13 @@ async function fixture({similar=false,rootBridge=false,suggestion=null}={}){
  if(sample){rows[0].description=sample.description;rows[0].amount=sample.amount;}
  if(suggestion)rows[0].suggestion=suggestion;
  if(similar){rows[0].description=rows[1].description=rows[2].description='Loja variável fictícia';}
- let remaining=rows.slice(),blocked=false;const writes=[],decisions=new Map(),history=[],errors=[],trace=[];
+ let remaining=rows.slice(),blocked=false,loseAck=false;const writes=[],decisions=new Map(),history=[],errors=[],trace=[];
  w.addEventListener('error',e=>errors.push(e.error?.message||e.message));
  w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
  w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
  w.HTMLElement.prototype.scrollIntoView=function(){};
  Object.assign(w,{D:{},N:w.document.getElementById('nav'),LO:w.document.getElementById('logout'),today:()=> '2026-12-30',V:'Dashboard',render(){},renderNav(){}});
+ if(dashboardUnavailable){w.D=null;w.N.classList.add('hidden');}
  if(!rootBridge)w.LTSChatHost553={boot:()=>({generation:1,phase:'ready',logout:false})};w.LTSAccess552={owner:()=> 'fixture-owner'};
  w.LTSCategoryRegistry={get:async()=>({categories,aliases:{}}),canonical:x=>x};
  w.LTSReviewRead={deferred:()=>false};
@@ -47,7 +48,7 @@ async function fixture({similar=false,rootBridge=false,suggestion=null}={}){
  commitMock=async(row,category,beneficiary)=>{
   assert(remaining.some(r=>r.source_ref===row.source_ref));writes.push({kind:'classify',source_ref:row.source_ref,category,beneficiary});
   decisions.set(row.source_ref,{category,beneficiary:beneficiary||null,property_code:null,basis:'authenticated_user_v226',decided_at:'2026-12-30T21:00:00Z'});
-  remaining=remaining.filter(r=>r.source_ref!==row.source_ref);return true;
+  remaining=remaining.filter(r=>r.source_ref!==row.source_ref);return !loseAck;
  };
  w.__LTS_V312_CARD_REVIEW={people:['Lucas','Larissa','Benjamin','Rafiki'],commit:commitMock};
  for(const name of ['lts-review-read.js','review-outbox.js','chat-language.js',...(rootBridge?['chat-root.js']:[]),'wealth-chat.js'])w.eval(fs.readFileSync('releases/'+(process.env.LTS_CHAT_RELEASE||'v553')+'/'+name,'utf8'));
@@ -56,7 +57,7 @@ async function fixture({similar=false,rootBridge=false,suggestion=null}={}){
  const current=()=>w.document.querySelector('.wc-question strong')?.textContent;
  const count=()=>w.document.querySelector('.wc-bar .wc-data>span')?.textContent;
  const send=async(value)=>{await wait(()=>!w.document.querySelector('.wc-form button').disabled,'send ready');const before=remaining.length;const input=w.document.querySelector('.wc-search');input.value=value;w.document.querySelector('.wc-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await wait(()=>!w.document.querySelector('.wc-form button').disabled,'reply complete');trace.push({input:value,before,after:remaining.length,confirmation:[...w.document.querySelectorAll('.wc-log p.wc-them')].at(-1)?.textContent,next:current(),queue_label:count(),last_write:writes.at(-1)||null});};
- return {dom,w,rows,writes,decisions,errors,send,text,current,count,trace,get remaining(){return remaining;},set blocked(v){blocked=v;}};
+ return {dom,w,rows,writes,decisions,errors,send,text,current,count,trace,get remaining(){return remaining;},set blocked(v){blocked=v;},set loseAck(v){loseAck=v;}};
 }
 test('complete real chat module: phrases → saved receipt → next question, corrections, skipping and exact series',async()=>{
  const h=await fixture();const original=JSON.stringify(h.rows);
@@ -183,6 +184,40 @@ if(process.env.LTS_CHAT_RELEASE==='v554'){
    await h.send('sim');assert.equal(h.writes.length,0);assert.equal(h.remaining.length,11);
    assert.equal(h.w.LTSReviewOutbox552.list('fixture-owner')[0].choice.category,'Presentes');assert.match(h.text(),/A classificação não foi enviada/);
    h.blocked=false;await h.send('sim');await wait(()=>h.remaining.length===10,'retry same choice');assert.equal(h.writes.length,1);record('sim after preflight recovery',h,11);
+  }finally{h.dom.window.close();}
+ });
+ test('clear resets draft fields and disables confirmation without a write',async()=>{
+  const h=await fixture();
+  try{
+   const manual=h.w.document.querySelector('.wc-manual-picker');manual.open=true;
+   const select=h.w.document.querySelector('select[name="category"]');select.value='Presentes';select.dispatchEvent(new h.w.Event('change'));
+   const confirm=[...manual.querySelectorAll('button')].find(b=>b.textContent==='Confirmar');assert.equal(confirm.disabled,false);
+   [...manual.querySelectorAll('button')].find(b=>b.textContent==='Limpar').click();
+   assert.equal(h.w.document.querySelector('select[name="category"]').value,'');
+   assert.equal([...h.w.document.querySelectorAll('button')].find(b=>b.textContent==='Confirmar').disabled,true);
+   assert.equal(h.writes.length,0);assert.equal(h.remaining.length,11);
+  }finally{h.dom.window.close();}
+ });
+ test('an empty submit gives immediate feedback',async()=>{
+  const h=await fixture();
+  try{
+   h.w.document.querySelector('.wc-form').dispatchEvent(new h.w.Event('submit',{bubbles:true,cancelable:true}));
+   assert.match(h.text(),/Escreva uma resposta ou toque em uma sugestão/);assert.equal(h.writes.length,0);
+  }finally{h.dom.window.close();}
+ });
+ test('a lost card acknowledgement is confirmed read-only and never written twice',async()=>{
+  const h=await fixture({suggestion:hint});
+  try{
+   h.loseAck=true;await h.send('aceito');await wait(()=>h.remaining.length===10&&h.current()!==h.rows[0].description,'receipt recovery advances');
+   assert.equal(h.writes.length,1);assert.match(h.text(),/Classifiquei .* como Presentes/);
+   assert.equal(h.w.document.querySelector('.wc-manual-picker').open,false);
+  }finally{h.dom.window.close();}
+ });
+ test('verified root access exposes the chat while the dashboard is unavailable',async()=>{
+  const h=await fixture({suggestion:hint,rootBridge:true,dashboardUnavailable:true});
+  try{
+   assert.equal(h.w.D,null);assert(h.w.N.classList.contains('hidden'));
+   await h.send('sim');await wait(()=>h.remaining.length===10,'chat independent of dashboard');assert.equal(h.writes.length,1);
   }finally{h.dom.window.close();}
  });
  require('node:test').after(()=>{

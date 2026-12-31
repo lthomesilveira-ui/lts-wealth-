@@ -8,7 +8,7 @@
   function boot(){
     const current=window.LTSAccess552?.owner()||null;
     if(current!==owner){owner=current;generation++;catalog=null;reading=null;}
-    return {generation,phase:owner&&D&&!N.classList.contains('hidden')?'ready':'idle',logout:!owner};
+    return {generation,phase:owner&&!LO.classList.contains('hidden')?'ready':'idle',logout:!owner};
   }
   const current=()=>boot().generation;
   async function rpc(name,args){

@@ -11,7 +11,7 @@
     "app.html": "1048472f7429c613b5c28507e382629564c94f9032198702ed434642b50cab73",
     "applications.js": "226f7ea297abafdb26d56490642539b979ae90a925adc8854596307eb965a7cd",
     "chat-language.js": "95217c37bb8594308bf8523e428298ef249565566217b97a325c650bf9284959",
-    "chat-root.js": "ed24d4775d9ab98b54dbbe05006672fe8aa6c1a1a2bd89e4249042977d82b4e8",
+    "chat-root.js": "9eb813497a1f5ee0fdab81513480ee71e8185a2c211bfd3c66babcad0167add5",
     "cipo-sale.css": "2ce7528359b1597f293721960af8affa9666ac8cdb5c49cf24b0b77b784dabe1",
     "cipo-sale.js": "ac642e7938323ca13456fd6eecd33487d7101a957cbc8b49ace483a45b71ad47",
     "flow-scroll.css": "00f72f3f865653d9e87aafe9fc9df0380bc3e7d675fb3666ead69666d815c0a6",
@@ -130,8 +130,8 @@
     "review-outbox.js": "17fc36d3f2e3ccd5003403f1a2ee00e1be92d681a9de694aa0889ae221c0daa8",
     "root.html": "a013bd2a1ba73cc2bbba62bdc565eebff86105d6a672e03c8f17f097fb4d5264",
     "sale-model.js": "5cb143a105b2e95d10315cee71b9479a1908b815fa9732156c5ea546e9686830",
-    "wealth-chat.css": "79dce9dc9442b6b6b2369db47c80f371285e080d09236bcb8d82acb9968a18af",
-    "wealth-chat.js": "7eec165928f6ffe7d5443a172da18739db8ccd35bb2bc00c3ba1afe0c9da50b4",
+    "wealth-chat.css": "db25e430a868cc81a4bc2b256876f4dedd276fee9a44a017ad5533268fada010",
+    "wealth-chat.js": "f2541ce0f7fa93ae6192674458a7c66b84e75aaad767dc7a5abf5681dec34059",
     "wealth-push.js": "0327371cf71ea7eafd02a4adc7bf4b090827f49d67c9c2f565255f2324c3e269",
     "wip35-v162-flow-recovery.js": "17947cd9eaf92900c0d3e0c7df74fed272f32301955e362a1111ce1ee483dade"
   }

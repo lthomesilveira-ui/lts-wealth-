@@ -42,8 +42,8 @@
     b.onclick = click;
     return b;
   }
-  const signedIn = () => boot().phase==='ready' && !boot().logout &&
-    !!D && !N.classList.contains('hidden');
+  const signedIn = () => !boot().logout && ['ready','preparing','preparing-error'].includes(boot().phase) &&
+    !LO.classList.contains('hidden');
   const live = state => state === active && state.generation===boot().generation && signedIn();
   let active, wanted=false;
   const launcher = button('Chat',openChat);
@@ -210,7 +210,7 @@
     return {count,exact};
   }
   function queueLabel(state) {
-    if(!Object.keys(state.data).length)return 'Conferindo pendências…';
+    if(!Object.keys(names).every(kind=>state.data[kind]))return state.failed.size?'Consulta parcial · '+state.items.length+' itens disponíveis':'Conferindo pendências…';
     const {count,exact}=queueCount(state);
     return count+(!exact?'+':'')+' pendência'+(count===1?'':'s')+
       (state.failed.size?' · consulta parcial':state.reading?' · atualizando':'')+
@@ -488,7 +488,7 @@
       suggestion.setAttribute('aria-label','Sugestão · '+hint);
       box.append(suggestion);
       if(orderHint(item.r)&&orderNote(item.r))box.append(node('small','wc-note',orderNote(item.r)));
-      const primary=button('Aceitar sugestão: '+hint,accept,'wc-primary wc-accept-suggestion');
+      const primary=button(draft?'Aceitar sugestão: '+hint:'Carregando sugestão…',accept,'wc-primary wc-accept-suggestion');
       primary.disabled=!offer;box.append(primary);
     }
     const evidence=language.merchantEvidence(item);
@@ -558,15 +558,26 @@
     foot.append(cancel,confirm);
     manual.append(note,foot);
     update();
-    if(restored){manual.open=true;}
+    if(restored){manual.open=false;}
     quickReplies(state,draft,proposed&&!parsed.ready?parsed:null);
     scrollEnd(state,!draft.edited);
   }
   function cancelDraft(state) {
     if (state.busy || !live(state))return;
     state.input.value='';
-    if(state.draft)setDraft(state,state.chosen,'',{});
-    bubble(state,'Tudo bem. Não fiz nenhuma alteração.');
+    const d=state.draft;
+    if(d){
+      d.category=d.beneficiary=d.property=null;d.edited=false;d.ready=false;d.offeredSuggestion=null;
+      let uncertain=false;
+      try{
+        const owner=window.LTSAccess552.owner(),store=window.LTSReviewOutbox552;
+        const job=store.list(owner).find(j=>j.key===d.item.key);
+        uncertain=['sending','unconfirmed'].includes(job?.phase);
+        if(job&&!uncertain)store.receipt(owner,d.item.key);
+      }catch{}
+      setDraft(state,d.item,'',null);
+      bubble(state,uncertain?'Limpei a resposta nesta tela. O envio anterior ainda precisa ser conferido.':'Limpei a resposta. Escolha uma sugestão ou escreva a classificação.','assistant',false);
+    }
   }
   async function choose(state,item,answer,restored,automatic=false) {
     if(!state.items.includes(item)||state.pending?.item===item)return;
@@ -642,6 +653,22 @@
     state.edit.replaceChildren();
     void refresh(state);
   }
+  async function confirmedCardReceipt(state,d) {
+    try{
+      const result=await rpc(state,'lts_chat_classification_v553',{p_action:'preview',p_source_table:'lts_open_finance_staging',
+        p_source_ref:d.item.r.source_ref,p_expected_raw_hash:d.item.r.raw_hash});
+      const r=result?.receipt;
+      return result?.ok===true&&result.source_ref===d.item.r.source_ref&&r?.category===d.category&&
+        (r.beneficiary||null)===(d.beneficiary||null)&&(r.property_code||null)===(d.property||null);
+    }catch{return false;}
+  }
+  function savingFeedback(state,label){
+    state.edit.querySelector('.wc-action-status')?.remove();
+    const status=node('p','wc-action-status',label);status.setAttribute('role','status');state.edit.append(status);
+    for(const button of state.edit.querySelectorAll('button'))button.disabled=true;
+    const action=state.edit.querySelector('.wc-accept-suggestion');
+    if(action)action.textContent='Salvando…';
+  }
   async function save(state) {
     const d=state.draft;
     if(!live(state)||state.saving||!d?.ready)return;
@@ -653,7 +680,7 @@
     const {kind,r}=d.item;
     const category=d.category, beneficiary=d.beneficiary;
     const who=[display(category||r.category),beneficiary,d.property].filter(Boolean).join(' · ');
-    state.edit.replaceChildren(node('small','wc-note','Conferindo a pendência…'));
+    savingFeedback(state,'Conferindo a classificação…');
     try {
       keepAnswer552(state,d,'queued');
       // Revalidate exact purchase (including installments), never a list index,
@@ -661,16 +688,19 @@
       window.__LTS_V227_TRANSPORT?.clearReviewCache?.();
       const latest=await queue(state,kind);
       const matches=latest.rows.filter(row=>rowId(kind,row)===d.item.key);
-      if(matches.length!==1 || fingerprint(kind,matches[0])!==fingerprint(kind,r))return await changed(state);
+      const alreadySaved=kind==='card'&&matches.length===0&&await confirmedCardReceipt(state,d);
+      if(!alreadySaved&&(matches.length!==1 || fingerprint(kind,matches[0])!==fingerprint(kind,r)))return await changed(state);
       if(kind==='expense' && r.source_table==='lts_open_finance_staging' && r.question_kind==='classification'
          && overlaps(r,await queue(state,'card')))return await changed(state);
       if(!live(state)||state.epoch!==attempt)return;
       keepAnswer552(state,d,'sending');
       state.draft=state.chosen=null;
-      state.edit.replaceChildren(node('small','wc-note','Salvando a classificação…'));
+      savingFeedback(state,'Salvando a classificação…');
       if(kind==='card'){
-        const saved=await window.__LTS_V312_CARD_REVIEW.commit(r,category,beneficiary);
-        if(!saved)throw Error('unconfirmed');
+        if(!alreadySaved){
+          let saved=false;try{saved=await window.__LTS_V312_CARD_REVIEW.commit(r,category,beneficiary);}catch{}
+          if(!saved&&!await confirmedCardReceipt(state,d))throw Error('unconfirmed');
+        }
       }else if(kind==='income'){
         const result=await rpc(state,'lts_browser_income_category_v183',{...incomeArgs(r),p_category:category,p_expected:d.token});
         if(!result.saved)throw Error('unconfirmed');
@@ -709,6 +739,7 @@
     if(state.draft===d){
       state.chosen=d.item;
       setDraft(state,d.item,'',{category,beneficiary,property_code:d.property});
+      state.edit.append(button('Conferir e tentar novamente',()=>interact(state,()=>save(state)),'wc-primary wc-retry-save'));
     }else if(state.next){
       const next=state.next;
       state.next=null;
@@ -839,11 +870,13 @@
     if(!live(state) || state.busy || state.loading)return;
     state.busy=true;
     state.send.disabled=state.reload.disabled=true;
+    state.send.textContent='Enviando…';state.dialog.setAttribute('aria-busy','true');
     try {await fn();}
     catch {bubble(state,'Não consegui conferir esse item. Atualize a conversa e tente de novo.');}
     finally{
       state.busy=false;
       state.send.disabled=state.reload.disabled=false;
+      state.send.textContent='Enviar';state.dialog.removeAttribute('aria-busy');
     }
   }
   async function reply(state,text) {
@@ -961,6 +994,7 @@
       e.preventDefault();
       const text=state.input.value.trim();
       if(text)interact(state,()=>reply(state,text));
+      else{bubble(state,'Escreva uma resposta ou toque em uma sugestão.','assistant',false);state.input.focus();}
     };
     dialog.append(bar,notice,state.log,form);
     state.input.addEventListener('focus',fitChat);
@@ -1118,6 +1152,7 @@
   }catch{}
   observer.observe(document.body,{attributes:true,attributeFilter:['data-lts-boot-state']});
   observer.observe(N,{attributes:true,attributeFilter:['class']});
+  observer.observe(LO,{attributes:true,attributeFilter:['class']});
   LO.addEventListener('click',()=>{wanted=false;reset();},true);
   S.auth.onAuthStateChange?.(event=>{if(event==='SIGNED_OUT'){wanted=false;reset();}});
   window.addEventListener('lts:open-chat',openChat);

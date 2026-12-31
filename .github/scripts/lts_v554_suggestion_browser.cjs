@@ -4,6 +4,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require(
 const {chromium,webkit}=require('playwright'),{setup}=require('./lts_v382_browser.cjs');
 const base=(process.env.LTS_BROWSER_BASE||'http://127.0.0.1:8788').replace(/\/$/,''),out=process.env.LTS_CHAT_EVIDENCE_DIR||'qa/v554';
 fs.mkdirSync(out,{recursive:true});
+const dashboardUnavailable=process.env.LTS_CHAT_DASHBOARD_FAIL==='1';
 const sample=process.env.LTS_CHAT_SAMPLE_FILE?JSON.parse(fs.readFileSync(process.env.LTS_CHAT_SAMPLE_FILE)):null;
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 async function run(browser,engine,width,entry){
@@ -32,9 +33,9 @@ async function run(browser,engine,width,entry){
  });
  if(entry==='root'){
   const fixture=require('./lts_root_v551_fixture.cjs');
-  for(const name of ['lts_browser_product_v1','lts_browser_flow_v3','lts_browser_expense_executive_v3'])await rpc(name,(r,a)=>r.fulfill({json:fixture.response(name,a)}));
+  for(const name of ['lts_browser_product_v1','lts_browser_flow_v3','lts_browser_expense_executive_v3'])await rpc(name,(r,a)=>name==='lts_browser_product_v1'&&dashboardUnavailable?r.fulfill({status:500,json:{message:'Synthetic panel failure'}}):r.fulfill({json:fixture.response(name,a)}));
  }
- const prefix='suggestion-'+entry+'-'+engine+'-'+width,chat=()=>f.locator('#wealthChat'),current=()=>chat().locator('.wc-question strong');
+ const prefix='suggestion-'+entry+'-'+engine+'-'+width+(dashboardUnavailable?'-dashboard-unavailable':''),chat=()=>f.locator('#wealthChat'),current=()=>chat().locator('.wc-question strong');
  const label=()=>chat().locator('.wc-bar .wc-data>span');
  async function send(text){await f.waitForFunction(()=>!document.querySelector('#wealthChat .wc-form button').disabled);await chat().locator('.wc-search').fill(text);await chat().locator('.wc-form button').click();}
  async function receipt(input,action){
@@ -52,7 +53,7 @@ async function run(browser,engine,width,entry){
    await h.page.waitForFunction(()=>document.getElementById('wealth')?.contentDocument?.getElementById('shell')?.contentDocument?.body?.dataset.ltsBootState==='ready');
    f=h.page.frames().find(x=>x.url().includes('/releases/v554/index.html'));
   }
-  assert(f);await f.waitForFunction(()=>D&&!N.classList.contains('hidden')&&window.LTSWealthChat);
+  assert(f);await f.waitForFunction(partial=>window.LTSWealthChat&&(!partial?D&&!N.classList.contains('hidden'):!LO.classList.contains('hidden')&&document.getElementById('wealthChatOpen')?.isConnected),dashboardUnavailable);
   assert.equal(await h.page.title(),'LTS Wealth · V554');
   await f.locator('#wealthChatOpen').click();await current().waitFor();await label().filter({hasText:'11 pendências'}).waitFor();
   const primary=()=>chat().getByRole('button',{name:'Aceitar sugestão: Presentes',exact:true});
@@ -73,6 +74,22 @@ async function run(browser,engine,width,entry){
   stage='no suggestion';const prior=writes.length;await send('ok');await chat().getByText('Não há uma sugestão pronta para este item. Qual opção você confirma?',{exact:true}).waitFor();
   assert.equal(writes.length,prior);assert.equal(remaining.length,4);
   trace.push({input:'ok sem sugestão',writes:0,before:4,after:4});
+  stage='clear and empty feedback';
+  await chat().locator('.wc-manual-picker>summary').click();
+  await chat().locator('select[name="category"]').selectOption('Presentes');
+  assert.equal(await chat().getByRole('button',{name:'Confirmar',exact:true}).isEnabled(),true);
+  await chat().getByRole('button',{name:'Limpar',exact:true}).click();
+  assert.equal(await chat().locator('.wc-manual-picker').evaluate(e=>e.open),false);
+  await chat().locator('.wc-manual-picker>summary').click();
+  assert.equal(await chat().locator('select[name="category"]').evaluate(e=>e.value),'');
+  assert.equal(await chat().getByRole('button',{name:'Confirmar',exact:true}).isEnabled(),false);
+  await chat().locator('.wc-manual-picker>summary').click();
+  await chat().locator('.wc-form button').click();
+  await chat().getByText('Escreva uma resposta ou toque em uma sugestão.',{exact:true}).waitFor();
+  assert.equal(writes.length,prior);
+  await chat().getByRole('button',{name:/Ver fila/}).click();
+  const queueGeometry=await chat().locator('.wc-list').boundingBox();assert(queueGeometry.height<=240,JSON.stringify(queueGeometry));
+  trace.push({input:'Limpar / enviar vazio / abrir fila',writes:0,after:remaining.length,queueGeometry});
   await h.page.screenshot({path:out+'/'+prefix+'-final.png'});
   const text=await chat().innerText();assert.doesNotMatch(text,/Não identifiquei a categoria|Digite parte do nome|SQLSTATE|source_ref|payload|lts_browser_/i);
   const geometry=await chat().evaluate(e=>({width:innerWidth,content:document.documentElement.scrollWidth,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right,height:e.getBoundingClientRect().height,viewport:innerHeight}));
@@ -80,7 +97,7 @@ async function run(browser,engine,width,entry){
   await chat().getByRole('button',{name:'Fechar conversa',exact:true}).click();
   const closedGeometry=await f.evaluate(()=>({width:innerWidth,content:document.documentElement.scrollWidth}));assert(closedGeometry.content<=closedGeometry.width+2,JSON.stringify(closedGeometry));
   assert.equal(digest(original),beforeHash);assert.deepEqual(h.errors,[]);
-  return {pass:true,release:'V554',engine,width,entry,live_public_entry:base.startsWith('https:'),synthetic_data:true,private_session:false,production_writes:0,source_records_preserved:true,original_queue:11,final_queue:4,buttonGeometry,geometry,closedGeometry,trace};
+  return {pass:true,tested_at:new Date().toISOString(),dashboard_unavailable_fixture:dashboardUnavailable,release:'V554',engine,width,entry,live_public_entry:base.startsWith('https:'),synthetic_data:true,private_session:false,production_writes:0,source_records_preserved:true,original_queue:11,final_queue:4,buttonGeometry,geometry,closedGeometry,trace};
  }catch(error){
   fs.writeFileSync(out+'/'+prefix+'-failure.json',JSON.stringify({stage,error:error.stack,writes,body:f?(await f.locator('body').innerText()).slice(0,14000):''},null,2));
   await h.page.screenshot({path:out+'/'+prefix+'-failure.png'}).catch(()=>{});throw error;
@@ -88,7 +105,7 @@ async function run(browser,engine,width,entry){
 }
 (async()=>{
  const results=[];for(const [engine,type]of [['chromium',chromium],['webkit',webkit]]){
-  const browser=await type.launch();try{for(const width of [393,1366])for(const entry of ['root','mobile']){results.push(await run(browser,engine,width,entry));fs.writeFileSync(out+'/suggestion-browser-result.json',JSON.stringify(results,null,2));}}finally{await browser.close();}
+  const browser=await type.launch();try{for(const width of (dashboardUnavailable?[390]:[390,1366]))for(const entry of (dashboardUnavailable?['root']:['root','mobile'])){results.push(await run(browser,engine,width,entry));fs.writeFileSync(out+(dashboardUnavailable?'/suggestion-root-recovery-result.json':'/suggestion-browser-result.json'),JSON.stringify(results,null,2));}}finally{await browser.close();}
  }
  console.log(JSON.stringify(results));
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -38,6 +38,7 @@ jobs:
           python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/lts-v554-http.log 2>&1 &
           node .github/scripts/lts_v554_chat_browser.cjs
           node .github/scripts/lts_v554_suggestion_browser.cjs
+          LTS_CHAT_DASHBOARD_FAIL=1 node .github/scripts/lts_v554_suggestion_browser.cjs
           node .github/scripts/lts_root_v552_browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -72,3 +73,5 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_v553_correction_fixture.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261230215819_wealth_chat_confirmed_correction_v553.sql
           psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_v553_correction_tests.sql
+      - name: Prove classification does not wait behind locked derived caches
+        run: bash .github/scripts/lts_v554_invalidation_test.sh
