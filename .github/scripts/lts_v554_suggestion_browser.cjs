@@ -65,10 +65,10 @@ async function run(browser,engine,width,entry){
    await primary().waitFor({state:'visible'});
    assert.equal(await chat().isVisible(),true,'preparing the financial panel keeps the authenticated chat open');
    await h.page.screenshot({path:out+'/'+prefix+'-chat-during-preparation.png'});
-   await f.evaluate(()=>bootPhase('ready'));
   }
   stage='one tap';const oldControl=await primary().elementHandle();
   await receipt('1 toque em Aceitar sugestão: Presentes',()=>primary().click());
+  if(entry==='mobile')await f.evaluate(()=>bootPhase('ready'));
   await h.page.screenshot({path:out+'/'+prefix+'-one-tap.png'});
   await oldControl.evaluate(e=>{e.click();e.click();});assert.equal(writes.length,1,'stale control never accepts next source');
   stage='touchable suggestion';

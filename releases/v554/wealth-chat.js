@@ -414,7 +414,7 @@
   }
   async function categories(source) {
     let catalog;
-    try{catalog=await window.LTSCategoryRegistry?.get();}catch{}
+    try{catalog=await (host?.catalog||window.LTSCategoryRegistry)?.get();}catch{}
     const items=options(catalog?.categories?.length ? catalog.categories : source);
     return items.map(o=>({...o,label:display(o.label),aliases:new Set(Object.entries(catalog?.aliases||{})
       .filter(([,value])=>value===o.value).map(([alias])=>clean(alias)))}));
@@ -625,7 +625,7 @@
       draft.categories=options(check.options);draft.token=check.token;
     }else{
       draft.categories=await categories(d.category_options);
-      if(kind==='card')draft.people=options(window.__LTS_V312_CARD_REVIEW?.people);
+      if(kind==='card')draft.people=options(host?.people||window.__LTS_V312_CARD_REVIEW?.people);
       else if(r.question_kind==='property')draft.homes=options(d.property_options);
       else if(r.question_kind!=='property_purpose')draft.people=options(d.beneficiary_options);
     }
@@ -698,7 +698,7 @@
       savingFeedback(state,'Salvando a classificação…');
       if(kind==='card'){
         if(!alreadySaved){
-          let saved=false;try{saved=await window.__LTS_V312_CARD_REVIEW.commit(r,category,beneficiary);}catch{}
+          let saved=false;try{saved=await (host?.commitCard||window.__LTS_V312_CARD_REVIEW.commit)(r,category,beneficiary);}catch{}
           if(!saved&&!await confirmedCardReceipt(state,d))throw Error('unconfirmed');
         }
       }else if(kind==='income'){
@@ -709,7 +709,7 @@
         if(m){m.token=(m.token||0)+1;m.data=null;m.key='';m.loading=false;}
         window.dispatchEvent(new CustomEvent('lts:income-classified',{detail:{event:r,category}}));
       }else{
-        const saved=await window.__LTS_V181_REGRESSION_CLOSURE?.commitExpense(r,category,beneficiary,d.property);
+        const saved=await (host?.commitExpense||window.__LTS_V181_REGRESSION_CLOSURE?.commitExpense)?.(r,category,beneficiary,d.property);
         if(!saved)throw Error('unconfirmed');
       }
       if(!live(state)||state.epoch!==attempt)return;

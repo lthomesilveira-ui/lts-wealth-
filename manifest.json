@@ -14,12 +14,12 @@
     "releases/v554/app.html": "1048472f7429c613b5c28507e382629564c94f9032198702ed434642b50cab73",
     "releases/v554/applications.js": "226f7ea297abafdb26d56490642539b979ae90a925adc8854596307eb965a7cd",
     "releases/v554/chat-language.js": "95217c37bb8594308bf8523e428298ef249565566217b97a325c650bf9284959",
-    "releases/v554/chat-root.js": "9eb813497a1f5ee0fdab81513480ee71e8185a2c211bfd3c66babcad0167add5",
+    "releases/v554/chat-root.js": "4ff853e73a9e02f18d1ea9bfe9e92c06f486c8ca7596d45b1d58072775868774",
     "releases/v554/cipo-sale.css": "2ce7528359b1597f293721960af8affa9666ac8cdb5c49cf24b0b77b784dabe1",
     "releases/v554/cipo-sale.js": "ac642e7938323ca13456fd6eecd33487d7101a957cbc8b49ace483a45b71ad47",
     "releases/v554/flow-scroll.css": "00f72f3f865653d9e87aafe9fc9df0380bc3e7d675fb3666ead69666d815c0a6",
     "releases/v554/flow-scroll.js": "d2b259a1d2e11f64d309e16a0c21be1f9c67da378b178af23dad0a9c6fa2a1f6",
-    "releases/v554/index.html": "34c7dabaa17d1f866a11b3b39a626f2a6269fb42304580e4819bd88b1387da32",
+    "releases/v554/index.html": "40f5e84c5dd514dd758937fe555abd8ae2ce152b28d686d254b181db8b39d31b",
     "releases/v554/lts-category-display.js": "8b26d86f23a4be83da5f6dafdb1b0a58847181bf6f3482e6445d98456e72918f",
     "releases/v554/lts-category-registry.js": "1b71f4e6e883312952bf94ac0b518fe91239352002d20db8ec7c5b0592bb66d1",
     "releases/v554/lts-dashboard-executive-v1.js": "14c3c2264bb2af3762598584f67381f412939f06701ac6f44135af4a137397bd",
@@ -134,9 +134,9 @@
     "releases/v554/root.html": "a013bd2a1ba73cc2bbba62bdc565eebff86105d6a672e03c8f17f097fb4d5264",
     "releases/v554/sale-model.js": "5cb143a105b2e95d10315cee71b9479a1908b815fa9732156c5ea546e9686830",
     "releases/v554/wealth-chat.css": "db25e430a868cc81a4bc2b256876f4dedd276fee9a44a017ad5533268fada010",
-    "releases/v554/wealth-chat.js": "5e9ef4f0a53e0f63c8355bfe63d8720e1a5f28d2becc3d8e3f83fb7ac0129286",
+    "releases/v554/wealth-chat.js": "5ff0768d43fbb304cd759e5450ae08c3c123cca20818b4a94025ed980d79a154",
     "releases/v554/wealth-push.js": "0327371cf71ea7eafd02a4adc7bf4b090827f49d67c9c2f565255f2324c3e269",
     "releases/v554/wip35-v162-flow-recovery.js": "17947cd9eaf92900c0d3e0c7df74fed272f32301955e362a1111ce1ee483dade",
-    "releases/v554/manifest.json": "d4d2b7eea8e1be73f7f8d62f04075f3d79ea5d180dbe8c2889d6d4cf051a7519"
+    "releases/v554/manifest.json": "49aed4837960f859e020848b00c1a90b1f3dddda314e1c6ba7219bf27e4ac292"
   }
 }
