@@ -10,8 +10,10 @@ for(const [name,digest]of Object.entries(manifest.files)){
   if(name.endsWith('.js'))new vm.Script(fs.readFileSync(root+name,'utf8'),{filename:name});
 }
 const changed=Object.keys(prior.files).filter(name=>prior.files[name]!==manifest.files[name]);
-assert.deepEqual(changed.sort(),['app.html','provenance.json','wealth-chat.js','wealth-chat.css','root.html','chat-root.js','chat-language.js'].sort(),'only chat, its root layout and version change');
+assert.deepEqual(changed.sort(),['app.html','index.html','provenance.json','wealth-chat.js','wealth-chat.css','root.html','chat-root.js','chat-language.js'].sort(),'only chat, its root layout and version change');
 assert.equal(hash('releases/v553/root.html'),'3276fe4acc01d3a8e7b613025492d5115b20f4a999a09b37ee687fd674c2b748');
+const mobileExpected=fs.readFileSync('releases/v553/index.html','utf8').replace("const closeSelector=canManageAccount?'dialog[open]:not(#accountPasswordDialog)':'dialog[open]';document.querySelectorAll(closeSelector).forEach(dialog=>dialog.close());","const keepChat=canManageAccount&&!BOOT.logout&&['preparing','preparing-error'].includes(phase)&&window.LTSWealthChat?.keepDuringPreparation;const closeSelector=(canManageAccount?'dialog[open]:not(#accountPasswordDialog)':'dialog[open]')+(keepChat?':not(#wealthChat)':'');document.querySelectorAll(closeSelector).forEach(dialog=>dialog.close());");
+assert.equal(fs.readFileSync(root+'index.html','utf8'),mobileExpected,'only an authenticated chat is retained during preparation; mobile financial readers are unchanged');
 const expected=fs.readFileSync('releases/v553/root.html','utf8').replaceAll('V553','V554').replaceAll('releases/v553/','releases/v554/');
 assert.equal(fs.readFileSync('index.html','utf8'),expected,'root financial app unchanged');
 assert.equal(hash('index.html'),hash(root+'root.html'));

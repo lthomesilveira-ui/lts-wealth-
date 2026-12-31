@@ -861,7 +861,7 @@ function bootPhase(phase,canManageAccount=false){
  if(phase==='checking'||phase==='login')window.ltsOpeningRoute=null;
  BOOT.phase=phase;document.body.dataset.ltsBootState=phase;
  const panel=bootPanel();panel.hidden=phase==='ready';
- if(phase!=='ready'){N.classList.add('hidden');A.setAttribute('aria-hidden','true');document.body.classList.remove('v165-authenticated');window.__LTS_V178_REVIEW?.closeDetail?.();const closeSelector=canManageAccount?'dialog[open]:not(#accountPasswordDialog)':'dialog[open]';document.querySelectorAll(closeSelector).forEach(dialog=>dialog.close());}
+ if(phase!=='ready'){N.classList.add('hidden');A.setAttribute('aria-hidden','true');document.body.classList.remove('v165-authenticated');window.__LTS_V178_REVIEW?.closeDetail?.();const keepChat=canManageAccount&&!BOOT.logout&&['preparing','preparing-error'].includes(phase)&&window.LTSWealthChat?.keepDuringPreparation;const closeSelector=(canManageAccount?'dialog[open]:not(#accountPasswordDialog)':'dialog[open]')+(keepChat?':not(#wealthChat)':'');document.querySelectorAll(closeSelector).forEach(dialog=>dialog.close());}
  else A.removeAttribute('aria-hidden');
  return panel;
 }

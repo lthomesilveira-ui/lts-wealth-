@@ -746,7 +746,10 @@
       await choose(state,next,'',null,true);
     }
     scrollEnd(state);
-    void refresh(state);
+    // The verified receipt already updates this queue snapshot. Reopen or
+    // explicit refresh checks other sources; only an exhausted page needs a read.
+    const more=Object.values(state.data).some(data=>data?.next_offset!=null||data&&data.row_count>data.rows.length);
+    if(!state.chosen&&more)void refresh(state);
   }
 
   function rememberDecision(state,decision){
@@ -1158,6 +1161,7 @@
   window.addEventListener('lts:open-chat',openChat);
   window.LTSWealthChat=Object.freeze({
     open:openChat,
+    get keepDuringPreparation(){return !!active?.dialog.open&&live(active);},
     get requested(){return wanted || !!active?.dialog.open || !!(active?.suspended&&active.reopen);}
   });
   mount();

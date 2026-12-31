@@ -11,7 +11,7 @@ async function fixture({similar=false,rootBridge=false,suggestion=null,dashboard
  if(sample){rows[0].description=sample.description;rows[0].amount=sample.amount;}
  if(suggestion)rows[0].suggestion=suggestion;
  if(similar){rows[0].description=rows[1].description=rows[2].description='Loja variável fictícia';}
- let remaining=rows.slice(),blocked=false,loseAck=false;const writes=[],decisions=new Map(),history=[],errors=[],trace=[];
+ let remaining=rows.slice(),blocked=false,loseAck=false,queueReads=0;const writes=[],decisions=new Map(),history=[],errors=[],trace=[];
  w.addEventListener('error',e=>errors.push(e.error?.message||e.message));
  w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
  w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
@@ -31,6 +31,7 @@ async function fixture({similar=false,rootBridge=false,suggestion=null,dashboard
   }
   if(name==='lts_chat_history_v529'){if(args.p_append)history.push(...args.p_append);return {data:history,error:null};}
   if(name.includes('_review_queue_')){
+   queueReads++;
    if(blocked&&name.includes('_card_'))return {error:{status:503,message:'Synthetic read failure'},data:null};
    const r=name.includes('_card_')?remaining:[];
    return {data:{ok:true,from:args.p_from,to:args.p_to,offset:0,row_count:r.length,matched_count:r.length,next_offset:null,rows:r,
@@ -57,7 +58,7 @@ async function fixture({similar=false,rootBridge=false,suggestion=null,dashboard
  const current=()=>w.document.querySelector('.wc-question strong')?.textContent;
  const count=()=>w.document.querySelector('.wc-bar .wc-data>span')?.textContent;
  const send=async(value)=>{await wait(()=>!w.document.querySelector('.wc-form button').disabled,'send ready');const before=remaining.length;const input=w.document.querySelector('.wc-search');input.value=value;w.document.querySelector('.wc-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await wait(()=>!w.document.querySelector('.wc-form button').disabled,'reply complete');trace.push({input:value,before,after:remaining.length,confirmation:[...w.document.querySelectorAll('.wc-log p.wc-them')].at(-1)?.textContent,next:current(),queue_label:count(),last_write:writes.at(-1)||null});};
- return {dom,w,rows,writes,decisions,errors,send,text,current,count,trace,get remaining(){return remaining;},set blocked(v){blocked=v;},set loseAck(v){loseAck=v;}};
+ return {dom,w,rows,writes,decisions,errors,send,text,current,count,trace,get remaining(){return remaining;},set blocked(v){blocked=v;},set loseAck(v){loseAck=v;},get queueReads(){return queueReads;}};
 }
 test('complete real chat module: phrases → saved receipt → next question, corrections, skipping and exact series',async()=>{
  const h=await fixture();const original=JSON.stringify(h.rows);
@@ -184,6 +185,14 @@ if(process.env.LTS_CHAT_RELEASE==='v554'){
    await h.send('sim');assert.equal(h.writes.length,0);assert.equal(h.remaining.length,11);
    assert.equal(h.w.LTSReviewOutbox552.list('fixture-owner')[0].choice.category,'Presentes');assert.match(h.text(),/A classificação não foi enviada/);
    h.blocked=false;await h.send('sim');await wait(()=>h.remaining.length===10,'retry same choice');assert.equal(h.writes.length,1);record('sim after preflight recovery',h,11);
+  }finally{h.dom.window.close();}
+ });
+ test('a saved card does not restart all three historical queues',async()=>{
+  const h=await fixture({suggestion:hint});
+  try{
+   await wait(()=>h.w.document.querySelector('.wc-accept-suggestion')?.disabled===false,'suggestion ready');
+   const reads=h.queueReads;await h.send('sim');await wait(()=>h.remaining.length===10,'saved');
+   await new Promise(r=>setTimeout(r,40));assert(h.queueReads<=reads+1,'one exact-source preflight, without three new background reads');
   }finally{h.dom.window.close();}
  });
  test('clear resets draft fields and disables confirmation without a write',async()=>{

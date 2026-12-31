@@ -60,6 +60,13 @@ async function run(browser,engine,width,entry){
   await primary().waitFor();await f.waitForFunction(()=>!document.querySelector('.wc-accept-suggestion').disabled);
   const buttonGeometry=await primary().boundingBox();assert(buttonGeometry.height>=52&&buttonGeometry.width>=250,JSON.stringify(buttonGeometry));
   await h.page.screenshot({path:out+'/'+prefix+'-button.png'});
+  if(entry==='mobile'){
+   await f.evaluate(()=>bootPhase('preparing',true));
+   await primary().waitFor({state:'visible'});
+   assert.equal(await chat().isVisible(),true,'preparing the financial panel keeps the authenticated chat open');
+   await h.page.screenshot({path:out+'/'+prefix+'-chat-during-preparation.png'});
+   await f.evaluate(()=>bootPhase('ready'));
+  }
   stage='one tap';const oldControl=await primary().elementHandle();
   await receipt('1 toque em Aceitar sugestão: Presentes',()=>primary().click());
   await h.page.screenshot({path:out+'/'+prefix+'-one-tap.png'});
