@@ -1,3 +1,5 @@
+V557 preserves structured network/deadline recovery after Portuguese error presentation and embeds the shared bounded transport in the mobile entry. V556 public bytes were observed; its wider projection recovery gate found a regression. Authenticated production acceptance remains unproved. No financial sources changed.
+
 V556 candidate restores guarded read performance for the inspected invalidator/import-trigger contract, shares complete owner-scoped review counts, removes the broad card preflight in favor of the existing atomic exact-source writer plus an independent receipt, and keeps Portuguese bounded recovery. Publication and actual authenticated acceptance are recorded separately. Financial sources and existing release directories remain preserved.
 
 V554 candidate makes the displayed suggestion an explicit accessible action, accepts contextual affirmative replies, preserves exact-source receipts and advances the queue. The executive root launcher keeps its inline header width. Same target at root and mobile; publication and rendered acceptance remain separate until observed.

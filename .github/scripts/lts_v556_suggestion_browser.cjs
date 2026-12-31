@@ -2,7 +2,7 @@
 // Public fixtures are fictional. Every account read/write is intercepted.
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {chromium,webkit}=require('playwright'),{setup}=require('./lts_v382_browser.cjs');
-const base=(process.env.LTS_BROWSER_BASE||'http://127.0.0.1:8788').replace(/\/$/,''),out=process.env.LTS_CHAT_EVIDENCE_DIR||'qa/v556';
+const base=(process.env.LTS_BROWSER_BASE||'http://127.0.0.1:8788').replace(/\/$/,''),out=process.env.LTS_CHAT_EVIDENCE_DIR||'qa/v557';
 fs.mkdirSync(out,{recursive:true});
 const dashboardUnavailable=process.env.LTS_CHAT_DASHBOARD_FAIL==='1';
 const sample=process.env.LTS_CHAT_SAMPLE_FILE?JSON.parse(fs.readFileSync(process.env.LTS_CHAT_SAMPLE_FILE)):null;
@@ -68,7 +68,7 @@ async function run(browser,engine,width,entry){
   if(entry==='root')f=h.page;
   else{
    await h.page.waitForFunction(()=>document.getElementById('wealth')?.contentDocument?.getElementById('shell')?.contentDocument?.body?.dataset.ltsBootState==='ready');
-   f=h.page.frames().find(x=>x.url().includes('/releases/v556/index.html'));
+   f=h.page.frames().find(x=>x.url().includes('/releases/v557/index.html'));
   }
   assert(f);await f.waitForFunction(partial=>window.LTSWealthChat&&(!partial?D&&!N.classList.contains('hidden'):!LO.classList.contains('hidden')&&document.getElementById('wealthChatOpen')?.isConnected),dashboardUnavailable);
   assert.equal(await h.page.title(),'LTS Wealth · V556');

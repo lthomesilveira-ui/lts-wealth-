@@ -1,0 +1,6 @@
+{
+  "release": "v557",
+  "base_release": "v556",
+  "scope": "Preserve structured transient recovery after translating errors; share the bounded transport with the mobile embedded entry; preserve RPC hooks.",
+  "authenticated_acceptance": "NOT PROVEN; tracked separately from public bytes and fictional acceptance."
+}
