@@ -148,7 +148,7 @@
   }
   async function queue(state,kind,offset=0) {
     const args={p_from:'2013-10-10',p_to:today(),p_offset:offset,p_limit:25,p_query:null};
-    if(window.LTSReviewSnapshot556){const snapshot=await window.LTSReviewSnapshot556.read();return snapshot.sources[kind];}
+    if(window.LTSReviewSnapshot556&&(kind!=='card'||window.LTSReviewSnapshot556.current)){const snapshot=await window.LTSReviewSnapshot556.read();return snapshot.sources[kind];}
     const data=await rpc(state,names[kind],args);
     if (!Array.isArray(data.rows) || !Number.isInteger(data.row_count) || data.row_count<data.rows.length ||
         (data.offset!=null && data.offset!==offset)) throw Error('partial');

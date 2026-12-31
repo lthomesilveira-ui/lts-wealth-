@@ -3,7 +3,7 @@
   "version": "v556",
   "base_release": "v554",
   "files": {
-    "access.js": "ed1559459d1854844138a5c6acdc19b6b4f92c8d08654019ebc803fb8ccf889f",
+    "access.js": "162be2717dd8307bd172901bd729640ffe15687be6746baa937621558442331b",
     "account-password.css": "3b0dff59020617a9d1a02156b18c46d7eb152cfef50603d168b6c3d4e48d5c48",
     "account-password.js": "0f02f1b3c515be28d31fb8aa9ad12ec7719d5ab543d4df94ba70ca6fc0a2b38b",
     "app-base.js": "82ba19454a395095b6e40060ae8b8cf4b8c2b813051af615c23a5657ccc6af22",
@@ -130,10 +130,10 @@
     "recovery-v556.js": "2cb84195461382d6ce62aa71fbe1d9282fe743de0df0d764eeb9ac2a1e96d1a0",
     "review-outbox.js": "17fc36d3f2e3ccd5003403f1a2ee00e1be92d681a9de694aa0889ae221c0daa8",
     "review-snapshot.js": "0bfa1f0be3f572af9b3b9402b04f1678291204b890c002b6ea5c3883c7484690",
-    "root.html": "c296c7d5ccca237b879437a54cbfe5ccb8bc41436fa76a8ee44816af65d01209",
+    "root.html": "d3a15f7fb7faabb3c8ff49029269b4e3f20c8f26eb2ae4dde973f3108bae948e",
     "sale-model.js": "5cb143a105b2e95d10315cee71b9479a1908b815fa9732156c5ea546e9686830",
     "wealth-chat.css": "a99a8d5aa3704f5f73da56deff2d5a9a5e1eef60b7b180ef32c80e5ddbb1c627",
-    "wealth-chat.js": "d5afd00ad354db887f9cfe238eea4097fbc1f250ffba6cc8788fa7048a8a3ddc",
+    "wealth-chat.js": "3d03532050310176a131ef5dd8730673beb731fa417d60891cef6f559df42cf6",
     "wealth-push.js": "0327371cf71ea7eafd02a4adc7bf4b090827f49d67c9c2f565255f2324c3e269",
     "wip35-v162-flow-recovery.js": "17947cd9eaf92900c0d3e0c7df74fed272f32301955e362a1111ce1ee483dade"
   }
