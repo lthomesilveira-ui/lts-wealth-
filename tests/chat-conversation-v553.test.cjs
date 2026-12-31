@@ -17,7 +17,7 @@ async function fixture({similar=false,rootBridge=false,suggestion=null}={}){
  w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
  w.HTMLElement.prototype.scrollIntoView=function(){};
  Object.assign(w,{D:{},N:w.document.getElementById('nav'),LO:w.document.getElementById('logout'),today:()=> '2026-12-30',V:'Dashboard',render(){},renderNav(){}});
- w.LTSChatHost553={boot:()=>({generation:1,phase:'ready',logout:false})};w.LTSAccess552={owner:()=> 'fixture-owner'};
+ if(!rootBridge)w.LTSChatHost553={boot:()=>({generation:1,phase:'ready',logout:false})};w.LTSAccess552={owner:()=> 'fixture-owner'};
  w.LTSCategoryRegistry={get:async()=>({categories,aliases:{}}),canonical:x=>x};
  w.LTSReviewRead={deferred:()=>false};
  let commitMock;

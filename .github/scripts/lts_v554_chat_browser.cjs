@@ -32,7 +32,7 @@ async function run(browser,engine,width,entry){
     saved.set(row.source_ref,receipt);writes.push({type:'classify',...a});current=current.filter(x=>x!==row);
     return r.fulfill({json:{ok:true,source_id:row.source_ref,category:a.p_category,beneficiary:a.p_beneficiary||null}});
   });
-  await rpc('lts_chat_classification_v554',(r,a)=>{
+  await rpc('lts_chat_classification_v553',(r,a)=>{
     const prior=saved.get(a.p_source_ref);assert(prior,'correction addresses an actually saved decision');
     if(a.p_action==='preview')return r.fulfill({json:{ok:true,source_table:a.p_source_table,source_ref:a.p_source_ref,receipt:prior}});
     assert.deepEqual(a.p_expected,prior,'compare the previous receipt before changing it');
