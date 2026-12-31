@@ -7,7 +7,7 @@ CREATE TABLE public.original_bank_source(id int PRIMARY KEY,amount numeric,posti
 INSERT INTO public.original_bank_source VALUES(1,17.25,'2026-12-27');
 INSERT INTO lts_product_refresh_private_v415.queue VALUES('00000000-0000-4000-8000-000000000001','ready',NULL,NULL,NULL,2,2);
 INSERT INTO public.snapshot_test_guard VALUES('00000000-0000-4000-8000-000000000001',false,true,true);
-INSERT INTO public.lts_product_read_cache VALUES('00000000-0000-4000-8000-000000000001','{"flow":{"observed_bank_movements":{"pending_projections":[{"source_ref":"fictional-only","signed_amount":-17.25,"event_date":"2026-12-27"}]}}}');
+INSERT INTO public.lts_product_read_cache VALUES('00000000-0000-4000-8000-000000000001','{"flow":{"observed_bank_movements":{"pending_projections":[{"source":"current_event","source_ref":"fictional-only","account":"Banco de teste","signed_amount":-17.25,"event_date":"2026-12-27"}]}},"updates":{"items":[{"type":"projection_payment_review","source":"current_event","source_ref":"fictional-only","account":"Banco de teste","signed_amount":-17.25,"event_date":"2026-12-27"}]}}');
 CREATE FUNCTION lts_product_refresh_private_v415.status(u uuid) RETURNS jsonb LANGUAGE sql AS $f$
  SELECT jsonb_build_object('state',q.state,'required',g.required) FROM public.snapshot_test_guard g JOIN lts_product_refresh_private_v415.queue q USING(user_id) WHERE user_id=u
 $f$;
@@ -16,7 +16,7 @@ CREATE FUNCTION lts_product_refresh_private_v415.card_state_cached(u uuid) RETUR
 CREATE FUNCTION public.lts_pending_projections_v233(u uuid) RETURNS jsonb LANGUAGE plpgsql AS $f$
  BEGIN
  IF nullif(current_setting('lts.product_refresh_claim',true),'') IS NULL THEN RAISE EXCEPTION 'Heavy cold reader must never run for an interactive request';END IF;
- RETURN '[{"source_ref":"fictional-only","signed_amount":-17.25,"event_date":"2026-12-27"}]'::jsonb;
+ RETURN '[{"source":"current_event","source_ref":"fictional-only","account":"Banco de teste","signed_amount":-17.25,"event_date":"2026-12-27"}]'::jsonb;
  END
 $f$;
 CREATE FUNCTION public.lts_browser_expense_review_queue_v229(p_from date,p_to date,p_offset integer DEFAULT 0,p_limit integer DEFAULT 25,p_query text DEFAULT NULL)

@@ -41,4 +41,7 @@ jobs:
           migration=(supabase/migrations/*_prepared_chat_projection_snapshot_v554.sql)
           [[ ${#migration[@]} == 1 ]]
           psql -X -v ON_ERROR_STOP=1 -f "${migration[0]}"
+          complete=(supabase/migrations/*_projection_snapshot_completeness_v554.sql)
+          [[ ${#complete[@]} == 1 ]]
+          psql -X -v ON_ERROR_STOP=1 -f "${complete[0]}"
           psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_v554_projection_tests.sql
