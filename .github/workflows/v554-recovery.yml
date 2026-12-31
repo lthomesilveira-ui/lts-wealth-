@@ -1,0 +1,44 @@
+name: V554 recovery validation
+on:
+  push:
+    branches: [work/v554-release-recovery]
+  pull_request:
+    paths: ['supabase/migrations/*prepared_chat_projection_snapshot_v554.sql','tests/chat-host-v554.test.cjs']
+permissions:
+  contents: read
+concurrency:
+  group: v554-recovery-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  chat:
+    uses: ./.github/workflows/chat-v554.yml
+  flow:
+    uses: ./.github/workflows/cash-flow-acceptance.yml
+  prepared-queue:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the exact current prepared queue and stale-source rejection
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_v554_projection_fixture.sql
+          migration=(supabase/migrations/*_prepared_chat_projection_snapshot_v554.sql)
+          [[ ${#migration[@]} == 1 ]]
+          psql -X -v ON_ERROR_STOP=1 -f "${migration[0]}"
+          psql -X -v ON_ERROR_STOP=1 -f .github/scripts/lts_v554_projection_tests.sql

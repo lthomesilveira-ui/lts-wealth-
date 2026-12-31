@@ -56,7 +56,6 @@
   }
   window.LTSChatHost553=Object.freeze({boot,catalog:registry,people,commitCard,commitExpense});
   // Preserve the native mobile controls and their independent state.
-  if(!window.LTSCategoryRegistry)window.LTSCategoryRegistry=registry;
   if(executive){
     window.__LTS_V312_CARD_REVIEW={people,commit:commitCard};
     window.__LTS_V181_REGRESSION_CLOSURE={commitExpense};

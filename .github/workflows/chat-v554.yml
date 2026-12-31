@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: '22'
       - run: node .github/scripts/lts_v554_contract.cjs
-      - run: node --test tests/chat-language-v553.test.cjs tests/access-v552.test.cjs tests/classification-save.test.cjs
+      - run: node --test tests/chat-language-v553.test.cjs tests/access-v552.test.cjs tests/classification-save.test.cjs tests/chat-host-v554.test.cjs
       - run: npm install --no-save --package-lock=false playwright@1.58.2 jsdom@31.3.0
       - run: node --test tests/chat-conversation-v553.test.cjs
         env:
