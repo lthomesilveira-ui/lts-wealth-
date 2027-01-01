@@ -138,7 +138,7 @@ async function offline(ctx,scenario) {
     const args = req.postDataJSON(), send = json=>r.fulfill({json});
     if (file==='lts_browser_flow_v242') return send(response(args,scenario));
     if (file==='lts_browser_expense_review_queue_v229') return send(review(scenario,args));
-    if (file==='lts_browser_product_v1') return send({ok:true,mvp:fixture.product()});
+    if (file==='lts_browser_product_v1'||file==='lts_browser_open_v556') return send({ok:true,complete:true,source_complete:true,mvp:fixture.product()});
     if (file==='lts_browser_month_overview_v393') return send(require('./lts_v393_fixtures.cjs').empty(args,dates[scenario.today]));
     if (/^lts_browser_monthly_/.test(file)) return send(fixture.monthly(args.p_from,args.p_to));
     if (/^lts_browser_card_cycles_/.test(file)) return send(fixture.cards());
