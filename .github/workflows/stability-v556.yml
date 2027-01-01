@@ -36,8 +36,8 @@ jobs:
       - name: Click root and mobile in Chromium and WebKit, mobile and desktop
         run: |
           python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/v556-http.log 2>&1 &
-          node .github/scripts/lts_v556_chat_browser.cjs
           node .github/scripts/lts_v556_suggestion_browser.cjs
+          node .github/scripts/lts_v556_chat_browser.cjs
           node .github/scripts/lts_partial_home.cjs
           node .github/scripts/lts_flow_due.cjs
           node .github/scripts/lts_projection_recovery.cjs
