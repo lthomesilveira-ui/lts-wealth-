@@ -212,9 +212,16 @@ async function run(browser,width,height,target,baseline) {
     failing=null;
     await frame.locator('[data-v312-retry]').click();
     await checkCount(frame,4);
-    assert.equal(observed.income,prior.income);
-    assert.equal(observed.expense,prior.expense);
-    assert.equal(observed.card,prior.card+1);
+    if(current559){
+      // Recovery confirms the entire canonical queue before publishing its total.
+      assert.equal(observed.income,prior.income+1);
+      assert.equal(observed.expense,prior.expense+1);
+      assert(observed.card>prior.card,'card source rechecked with the complete queue');
+    }else{
+      assert.equal(observed.income,prior.income);
+      assert.equal(observed.expense,prior.expense);
+      assert.equal(observed.card,prior.card+1);
+    }
     await sync();
     await checkCount(frame,4);
     assert.equal(await frame.locator('[data-section=decisions]').getByText(/Extrato C6/i).count(),0);

@@ -14,7 +14,7 @@
   }
   for(const n of document.querySelectorAll('[data-v526-count],.v168-dashboard .dx1-count'))put(n,count);
   if(j){
-   for(const n of document.querySelectorAll('[data-v526-partial]'))n.remove();
+   if(!a.failure)for(const n of document.querySelectorAll('[data-v526-partial]'))n.remove();
    const notice=document.getElementById('ltsClassificationNotice');
    if(notice)put(notice,title+' · Ver em Atualizações');
   }
