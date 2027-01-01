@@ -1,0 +1,6 @@
+{
+  "release": "v559",
+  "base_release": "v558",
+  "scope": "Use the canonical Flow reader at both entries; share one complete review snapshot and its counts; retain the last verified queue on refresh failure; preserve source-specific receipts and financial records.",
+  "authenticated_acceptance": "Not proved. The available browser is signed out; administrative measurements and fictional rendered tests are distinct from private browser acceptance."
+}

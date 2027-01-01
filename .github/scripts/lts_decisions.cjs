@@ -8,7 +8,9 @@ const base = process.env.LTS_BROWSER_BASE || 'http://127.0.0.1:8788';
 const release = process.env.LTS_TEST_RELEASE || require('../../mobile/current.json').release;
 const previous = process.env.LTS_CONTROL_RELEASE || 'v525';
 const sections = ['decisions','tracking','banks','history'];
-const labels = ['Precisa de você','Em acompanhamento','Status dos bancos','Histórico e ferramentas'];
+const current559=Number(release.slice(1))>=559;
+const emptyLabel=current559?'Sem classificações ou pagamentos a confirmar':'Nada para você resolver';
+const labels = ['Precisa de você',current559?'Verificações e acompanhamento':'Em acompanhamento','Status dos bancos','Histórico e ferramentas'];
 
 async function quietPlanning(ctx,top_actions=[]) {
   const mvp = fixtures.product();
@@ -52,13 +54,13 @@ async function checkCount(frame,n,partial=false) {
       summary.textContent==='…'&&badge==='…';
     return summary && incomplete===partial && button && (n ?
        Number(summary.textContent.match(/\d+/)?.[0])===n && Number(badge?.match(/\d+/)?.[0])===n :
-       partial ? !/\b0\b/.test(summary.textContent) && badge!=='0' : !badge);
+       partial ? !/\b0\b/.test(summary.textContent) && badge!=='0' : (window.LTSReviewSnapshot556?.current?badge==='0':!badge));
   },{n,partial});
   const label=await nav(frame,'Atualizações').getAttribute('aria-label');
-  if(partial) assert.match(label,/parcial/i);
-  else if(n) assert.match(label,new RegExp('\\b'+n+' decis'));
-  else assert.equal(label,'Ações');
-  assert.equal(await frame.getByText('Nada para você resolver',{exact:true}).isVisible(),!n&&!partial);
+  if(partial) assert.match(label,current559?/Conferindo|parcial/i:/parcial/i);
+  else if(n) assert.match(label,new RegExp('\\b'+n+(current559?' classifica':' decis')));
+  else assert.equal(label,current559?'Atualizações · 0 classificações e pagamentos a confirmar':'Ações');
+  assert.equal(await frame.getByText(emptyLabel,{exact:true}).isVisible(),!n&&!partial);
 }
 
 async function scan(frame,page,width,name) {
@@ -182,7 +184,7 @@ async function run(browser,width,height,target,baseline) {
     throw Error('Classification requests did not settle');
   }
   async function sync(){
-    const gotResponse=page.waitForResponse(r=>r.url().endsWith('/rpc/lts_browser_card_review_queue_v312')&&r.ok());
+    const gotResponse=page.waitForResponse(r=>(r.url().endsWith('/rpc/lts_browser_card_review_queue_v312')||r.url().endsWith('/rpc/lts_browser_review_snapshot_v556'))&&r.ok());
     await frame.getByRole('button',{name:'Atualizar classificações'}).click();
     await gotResponse;
     await frame.getByRole('status').filter({hasText:/Conferido às/}).waitFor();
@@ -276,7 +278,7 @@ async function run(browser,width,height,target,baseline) {
     await checkCount(frame,0,true);
     failing=null;
     await frame.locator('[data-v312-retry]').click();
-    await frame.getByText('Nada para você resolver',{exact:true}).waitFor();
+    await frame.getByText(emptyLabel,{exact:true}).waitFor();
     await checkCount(frame,0);
     await nav(frame,'Dashboard').click();
     assert.deepEqual(await money(frame),before,'no financial changes after classification and sync');

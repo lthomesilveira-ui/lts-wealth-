@@ -20,7 +20,7 @@ async function setup(browser,width,height,now='2026-10-30T15:00:00Z',refreshDueA
   if(name==='lts_browser_recurring_plans_v366')return send({ok:true,rules:[]});
   if(/_save_|_apply_|_delete_|_refresh_|_confirm_|_upload_|_mutate_|_classify_|_classification_|_create_|_update_/.test(name)){writes.push(name);return route.abort();}
   return send(fixture.response(name,args));
- });return {ctx,page,errors,writes,reads};
+ });await require('./lts_v559_review_fixture.cjs')(ctx,fixture,now);return {ctx,page,errors,writes,reads};
 }
 async function ready(page,release,instrument=false){
  const frame=page.frames().find(f=>new URL(f.url()).pathname.endsWith('/releases/'+release+'/index.html'));assert(frame,'inner app frame for '+release);

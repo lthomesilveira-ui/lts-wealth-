@@ -1,0 +1,45 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const source=fs.readFileSync('releases/v559/review-snapshot.js','utf8');
+function snapshot(){
+ const empty=()=>({complete:true,rows:[],row_count:0,matched_count:0,next_offset:null,projection_decisions:[],review_source_refs:[]});
+ return {ok:true,complete:true,counts:{card:0,income:0,expense:0,due:0,total:0},sources:{card:empty(),income:empty(),expense:empty()}};
+}
+function harness(reply){
+ let owner='owner-a',calls=0;const events=[];
+ const window={LTSAccess552:{owner:()=>owner},dispatchEvent:e=>events.push(e.type)};
+ const S={rpc:async(name)=>{calls++;assert.equal(name,'lts_browser_review_snapshot_v556');return typeof reply==='function'?reply():{data:reply,error:null};}};
+ const context={window,S,document:{querySelectorAll:()=>[]},today:()=> '2027-01-01',Event:class{constructor(type){this.type=type;}},Date,Set,Map,Number,JSON,Error};
+ vm.runInNewContext(source,context);
+ return {api:window.LTSReviewSnapshot556,S,events,get calls(){return calls;},setOwner:x=>owner=x};
+}
+test('one exact snapshot supplies all three lists concurrently',async()=>{
+ const h=harness(snapshot()),args={p_from:'2013-10-10',p_to:'2027-01-01',p_offset:0,p_limit:25,p_query:null};
+ await h.api.read();
+ const before=h.calls;
+ const results=await Promise.all([h.api.read(),...['card','income','expense'].map(k=>h.S.rpc({card:'lts_browser_card_review_queue_v312',income:'lts_browser_income_review_queue_v296',expense:'lts_browser_expense_review_queue_v229'}[k],args))]);
+ assert.equal(h.calls-before,1);assert.equal(results[0].counts.total,0);for(const r of results.slice(1))assert.equal(r.data.row_count,0);
+});
+test('failed refresh preserves the last complete count and exposes the error',async()=>{
+ let fail=false;const j=snapshot();j.sources.expense.projection_decisions=[{source_ref:'due-1',account:'Itaú',event_date:'2026-12-31',signed_amount:-10}];j.counts.due=j.counts.total=1;
+ const h=harness(()=>fail?{data:null,error:{code:'57014',message:'fixture timeout'}}:{data:j,error:null});
+ await h.api.read();fail=true;h.api.invalidate();assert.equal(h.api.current.counts.total,1);
+ await assert.rejects(h.api.read());assert.equal(h.api.current.counts.total,1);assert.equal(h.api.failure.code,'57014');
+});
+test('subtotals cannot disagree even when the total matches',async()=>{
+ const j=snapshot();j.counts.card=1;j.counts.income=-1;const h=harness(j);await assert.rejects(h.api.read(),/subtotal/);assert.equal(h.api.current,null);
+});
+test('a receipt removes the same card once, including its duplicate expense representation',async()=>{
+ const j=snapshot(),card={decision_key:'purchase-1',source_ref:'ref-1',source_refs:['ref-1']};
+ j.sources.card={...j.sources.card,rows:[card],row_count:1,review_source_refs:['ref-1'],decision_keys:['purchase-1']};
+ j.sources.expense={...j.sources.expense,rows:[{key:'expense-1',source_table:'lts_open_finance_staging',source_ref:'ref-1',question_kind:'classification'}],row_count:1};j.counts.card=j.counts.total=1;
+ const h=harness(j);await h.api.read();const item=h.api.items(h.api.current)[0];h.api.confirmed(item);h.api.confirmed(item);
+ assert.equal(h.api.current.counts.total,0);assert.equal(h.api.items(h.api.current).length,0);assert.equal(h.api.current.sources.expense.rows.length,0);
+});
+test('a confirmed payment advances the same complete queue',async()=>{
+ const j=snapshot();j.sources.expense.projection_decisions=[{source_ref:'due-1',account:'Itaú',event_date:'2026-12-31',signed_amount:-10}];j.counts.due=j.counts.total=1;
+ const h=harness(j);await h.api.read();h.api.confirmed(h.api.items(h.api.current)[0]);assert.equal(h.api.current.counts.total,0);
+});
+test('another owner never receives the previous complete snapshot',async()=>{
+ const h=harness(snapshot());await h.api.read();h.setOwner('owner-b');assert.equal(h.api.current,null);await h.api.read();assert.equal(h.calls,2);
+});

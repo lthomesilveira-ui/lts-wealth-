@@ -2,7 +2,7 @@
 // Public fixtures are fictional. Every account read/write is intercepted.
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {chromium,webkit}=require('playwright'),{setup}=require('./lts_v382_browser.cjs');
-const base=(process.env.LTS_BROWSER_BASE||'http://127.0.0.1:8788').replace(/\/$/,''),out=process.env.LTS_CHAT_EVIDENCE_DIR||'qa/v558';
+const base=(process.env.LTS_BROWSER_BASE||'http://127.0.0.1:8788').replace(/\/$/,''),out=process.env.LTS_CHAT_EVIDENCE_DIR||'qa/v559';
 fs.mkdirSync(out,{recursive:true});
 const dashboardUnavailable=process.env.LTS_CHAT_DASHBOARD_FAIL==='1';
 const sample=process.env.LTS_CHAT_SAMPLE_FILE?JSON.parse(fs.readFileSync(process.env.LTS_CHAT_SAMPLE_FILE)):null;
@@ -44,7 +44,7 @@ async function run(browser,engine,width,entry){
  });
  if(entry==='root'){
   const fixture=require('./lts_root_v551_fixture.cjs');
-  for(const name of ['lts_browser_product_v1','lts_browser_flow_v3','lts_browser_expense_executive_v3'])await rpc(name,(r,a)=>name==='lts_browser_product_v1'&&dashboardUnavailable?r.fulfill({status:500,json:{message:'Synthetic panel failure'}}):r.fulfill({json:fixture.response(name,a)}));
+  for(const name of ['lts_browser_product_v1','lts_browser_flow_v3','lts_browser_flow_v242','lts_browser_expense_executive_v3'])await rpc(name,(r,a)=>name==='lts_browser_product_v1'&&dashboardUnavailable?r.fulfill({status:500,json:{message:'Synthetic panel failure'}}):r.fulfill({json:fixture.response(name==='lts_browser_flow_v242'?'lts_browser_flow_v3':name,a)}));
  }
  const prefix='suggestion-'+entry+'-'+engine+'-'+width+(dashboardUnavailable?'-dashboard-unavailable':''),chat=()=>f.locator('#wealthChat'),current=()=>chat().locator('.wc-question strong');
  const label=()=>chat().locator('.wc-bar .wc-data>span');
@@ -68,10 +68,10 @@ async function run(browser,engine,width,entry){
   if(entry==='root')f=h.page;
   else{
    await h.page.waitForFunction(()=>document.getElementById('wealth')?.contentDocument?.getElementById('shell')?.contentDocument?.body?.dataset.ltsBootState==='ready');
-   f=h.page.frames().find(x=>x.url().includes('/releases/v558/index.html'));
+   f=h.page.frames().find(x=>x.url().includes('/releases/v559/index.html'));
   }
   assert(f);await f.waitForFunction(partial=>window.LTSWealthChat&&(!partial?D&&!N.classList.contains('hidden'):!LO.classList.contains('hidden')&&document.getElementById('wealthChatOpen')?.isConnected),dashboardUnavailable);
-  assert.equal(await h.page.title(),'LTS Wealth · V558');
+  assert.equal(await h.page.title(),'LTS Wealth · V559');
   if(entry==='mobile')await f.evaluate(()=>{
    const events=window.__suggestionOpeningEvents=[];
    const snapshot=tag=>{if(events.length<30)events.push({tag,phase:BOOT.phase,generation:BOOT.generation,host:window.LTSChatHost553?.boot(),lo:LO.className,nav:N.className,dialog:!!document.getElementById('wealthChat'),open:document.getElementById('wealthChat')?.open,requested:window.LTSWealthChat?.requested,kept:window.LTSWealthChat?.keepDuringPreparation});};
@@ -130,17 +130,17 @@ async function run(browser,engine,width,entry){
   await chat().getByRole('button',{name:'Fechar conversa',exact:true}).click();
   const closedGeometry=await f.evaluate(()=>({width:innerWidth,content:document.documentElement.scrollWidth}));assert(closedGeometry.content<=closedGeometry.width+2,JSON.stringify(closedGeometry));
   assert.equal(digest(original),beforeHash);assert.deepEqual(h.errors,[]);
-  return {pass:true,tested_at:new Date().toISOString(),dashboard_unavailable_fixture:dashboardUnavailable,release:'V558',engine,width,entry,live_public_entry:base.startsWith('https:'),synthetic_data:true,private_session:false,production_writes:0,source_records_preserved:true,original_queue:11,final_queue:4,buttonGeometry,geometry,closedGeometry,trace};
+  return {pass:true,tested_at:new Date().toISOString(),dashboard_unavailable_fixture:dashboardUnavailable,release:'V559',engine,width,entry,live_public_entry:base.startsWith('https:'),synthetic_data:true,private_session:false,production_writes:0,source_records_preserved:true,original_queue:11,final_queue:4,buttonGeometry,geometry,closedGeometry,trace};
  }catch(error){
   const failure={prefix,stage,error:error.stack,errors:h.errors,writes,body:f?(await f.locator('body').innerText()).slice(0,14000):'',chatState:f?await f.evaluate(()=>{const e=document.getElementById('wealthChat');return {open:e?.open,display:e&&getComputedStyle(e).display,boot:typeof BOOT==='undefined'?null:BOOT.phase,host:window.LTSChatHost553?.boot(),kept:window.LTSWealthChat?.keepDuringPreparation,events:window.__suggestionOpeningEvents};}):null};
-  console.error('V558_SUGGESTION_FAILURE '+JSON.stringify(failure));
+  console.error('V559_SUGGESTION_FAILURE '+JSON.stringify(failure));
   fs.writeFileSync(out+'/'+prefix+'-failure.json',JSON.stringify(failure,null,2));
   await h.page.screenshot({path:out+'/'+prefix+'-failure.png'}).catch(()=>{});throw error;
  }finally{await h.ctx.close();}
 }
 (async()=>{
- const results=[];for(const [engine,type]of [['chromium',chromium],['webkit',webkit]]){
-  const browser=await type.launch();try{for(const width of (dashboardUnavailable?[390]:[390,1366]))for(const entry of (dashboardUnavailable?['root']:['root','mobile'])){results.push(await run(browser,engine,width,entry));fs.writeFileSync(out+(dashboardUnavailable?'/suggestion-root-recovery-result.json':'/suggestion-browser-result.json'),JSON.stringify(results,null,2));}}finally{await browser.close();}
+ const results=[];for(const [engine,type]of [['chromium',chromium],['webkit',webkit]].filter(([name])=>!process.env.LTS_CHAT_ENGINES||process.env.LTS_CHAT_ENGINES.split(',').includes(name))){
+  const browser=await type.launch(engine==='chromium'&&process.env.LTS_CHROMIUM_PATH?{executablePath:process.env.LTS_CHROMIUM_PATH}:{});try{for(const width of (dashboardUnavailable?[390]:[390,1366]))for(const entry of (dashboardUnavailable?['root']:['root','mobile'])){results.push(await run(browser,engine,width,entry));fs.writeFileSync(out+(dashboardUnavailable?'/suggestion-root-recovery-result.json':'/suggestion-browser-result.json'),JSON.stringify(results,null,2));}}finally{await browser.close();}
  }
  console.log(JSON.stringify(results));
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite();
+await db.exec(`
+CREATE SCHEMA lts_classification_private_v552;CREATE SCHEMA lts_product_refresh_private_v415;
+CREATE TABLE public.lts_product_read_cache(user_id uuid primary key,refreshed_at timestamptz,payload_version integer);
+CREATE TABLE public.lts_v229_read_cache(user_id uuid,kind text,as_of date,from_date date,to_date date,payload jsonb,refreshed_at timestamptz,source_fingerprint text,primary key(user_id,kind,as_of,from_date,to_date));
+CREATE TABLE public.fixture(owner uuid,revision integer,guarded boolean,mutate boolean,calls integer);
+INSERT INTO public.fixture VALUES('00000000-0000-4000-8000-000000000001',1,true,false,0);
+INSERT INTO public.lts_product_read_cache VALUES('00000000-0000-4000-8000-000000000001',now(),1),('00000000-0000-4000-8000-000000000002',now(),1);
+CREATE FUNCTION public.lts_browser_assert_user_v1() RETURNS uuid LANGUAGE sql AS $$SELECT owner FROM public.fixture$$;
+CREATE FUNCTION lts_product_refresh_private_v415.review_guard_v450(uuid) RETURNS jsonb LANGUAGE sql AS $$SELECT CASE WHEN guarded THEN jsonb_build_object('owner',$1,'revision',revision) END FROM public.fixture$$;
+CREATE FUNCTION lts_product_refresh_private_v415.status(uuid) RETURNS jsonb LANGUAGE sql AS $$SELECT '{"state":"ready"}'::jsonb$$;
+CREATE FUNCTION lts_classification_private_v552.review_snapshot_origin_v559() RETURNS jsonb LANGUAGE plpgsql AS $$BEGIN UPDATE public.fixture SET calls=calls+1,revision=revision+CASE WHEN mutate THEN 1 ELSE 0 END;RETURN jsonb_build_object('ok',true,'complete',true,'owner',public.lts_browser_assert_user_v1(),'counts',jsonb_build_object('total',0));END$$;
+`);
+const file=fs.readdirSync('supabase/migrations').find(x=>x.endsWith('_complete_review_memo_v559.sql'));
+const sql=fs.readFileSync('supabase/migrations/'+file,'utf8');
+await db.exec(sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION lts_classification_private_v552.review_snapshot_v556()')));
+const read=async()=> (await db.query('select lts_classification_private_v552.review_snapshot_v556() j')).rows[0].j;
+assert.equal((await read()).validation.cache_hit,false);assert.equal((await read()).validation.cache_hit,true);
+assert.equal((await db.query('select calls from public.fixture')).rows[0].calls,1);
+await db.exec('update public.fixture set revision=revision+1');assert.equal((await read()).validation.cache_hit,false);
+await db.exec("update public.fixture set owner='00000000-0000-4000-8000-000000000002'");assert.equal((await read()).owner,'00000000-0000-4000-8000-000000000002');assert.equal((await read()).validation.cache_hit,true);
+await db.exec('update public.lts_product_read_cache set payload_version=payload_version+1');assert.equal((await read()).validation.cache_hit,false);
+await db.exec('update public.fixture set guarded=false');assert.equal((await read()).validation.cache_hit,false);assert.equal((await read()).validation.cache_hit,false);
+await db.exec('update public.fixture set guarded=true,revision=revision+1,mutate=true');await assert.rejects(read(),e=>e.code==='40001');
+console.log(JSON.stringify({pass:true,checks:9,isolated_postgresql:true,production_writes:0,owner_and_revision_isolation:true}));await db.close();

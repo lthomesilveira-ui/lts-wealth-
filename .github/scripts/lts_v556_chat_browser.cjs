@@ -2,7 +2,7 @@
 // All finance endpoints are intercepted in isolated fictional browser contexts.
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {chromium,webkit}=require('playwright'),{setup}=require('./lts_v382_browser.cjs');
-const out=process.env.LTS_CHAT_EVIDENCE_DIR||'qa/v558';fs.mkdirSync(out,{recursive:true});
+const out=process.env.LTS_CHAT_EVIDENCE_DIR||'qa/v559';fs.mkdirSync(out,{recursive:true});
 const sample=process.env.LTS_CHAT_SAMPLE_FILE?JSON.parse(fs.readFileSync(process.env.LTS_CHAT_SAMPLE_FILE)):null;
 const categories=['Presentes','Brinquedos e presentes','Saúde','Restaurantes','Vestuário','Educação'];
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -56,8 +56,8 @@ async function run(browser,engine,width,entry){
   await rpc('lts_browser_card_receipt_v556',(r,a)=>r.fulfill({json:{ok:true,source_ref:a.p_source_id,receipt:saved.get(a.p_source_id)}}));
   if(entry==='root'){
     const fixture=require('./lts_root_v551_fixture.cjs');
-    for(const name of ['lts_browser_product_v1','lts_browser_flow_v3','lts_browser_expense_executive_v3'])
-      await rpc(name,(r,a)=>r.fulfill({json:fixture.response(name,a)}));
+    for(const name of ['lts_browser_product_v1','lts_browser_flow_v3','lts_browser_flow_v242','lts_browser_expense_executive_v3'])
+      await rpc(name,(r,a)=>r.fulfill({json:fixture.response(name==='lts_browser_flow_v242'?'lts_browser_flow_v3':name,a)}));
   }
   async function ready(){await f.waitForFunction(()=>D&&!N.classList.contains('hidden')&&window.LTSWealthChat);}
   const chat=()=>f.locator('#wealthChat');
@@ -82,7 +82,7 @@ async function run(browser,engine,width,entry){
     if(entry==='root')f=h.page;
     else{
       await h.page.waitForFunction(()=>document.getElementById('wealth')?.contentDocument?.getElementById('shell')?.contentDocument?.body?.dataset.ltsBootState==='ready');
-      f=h.page.frames().find(x=>x.url().includes('/releases/v558/index.html'));
+      f=h.page.frames().find(x=>x.url().includes('/releases/v559/index.html'));
     }
     assert(f);await ready();await f.locator('#wealthChatOpen').click();await question().waitFor();
     await count().filter({hasText:'11 pendências'}).waitFor();
