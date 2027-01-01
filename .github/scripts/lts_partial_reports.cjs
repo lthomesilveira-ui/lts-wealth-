@@ -77,7 +77,7 @@ async function check(browser, width, complete) {
     if(grouped){
       await ui.locator('[data-income-retry]').waitFor();
       await ui.locator('[data-v526-partial="true"]').first().waitFor();
-      assert.equal(await ui.getByText('Nada para você resolver').isVisible(),false);
+      assert.equal(await ui.getByText((Number(require('../../mobile/current.json').release.slice(1))>=559?'Sem classificações ou pagamentos a confirmar':'Nada para você resolver')).isVisible(),false);
       assert(await ui.getByText('Despesa independente',{exact:true}).isVisible());
       assert(await ui.getByText('Compra independente',{exact:true}).isVisible());
     }else await income.getByText('A lista ainda não está disponível.').waitFor();

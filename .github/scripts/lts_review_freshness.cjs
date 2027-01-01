@@ -52,9 +52,9 @@ async function verify(engine, width) {
     // A page restored immediately after a completed read is already considered fresh.
     // A manual check must always re-read, even inside that freshness window.
     await sync.click();
-    await ui.getByText(grouped?'Nada para você resolver':'Nenhum lançamento de cartão a classificar.').waitFor();
+    await ui.getByText(grouped?(Number(require('../../mobile/current.json').release.slice(1))>=559?'Sem classificações ou pagamentos a confirmar':'Nada para você resolver'):'Nenhum lançamento de cartão a classificar.').waitFor();
     await checked.waitFor();
-    assert.equal(await nav('Atualizações').getAttribute('aria-label'),'Ações');
+    assert.equal(await nav('Atualizações').getAttribute('aria-label'),Number(require('../../mobile/current.json').release.slice(1))>=559?'Atualizações · 0 classificações e pagamentos a confirmar':'Ações');
     await openTracking();
     await bank.getByText(/3 compras/).waitFor();
     for (const queue of Object.keys(before)) assert(read[queue]>before[queue],queue+' re-read');
@@ -67,16 +67,16 @@ async function verify(engine, width) {
     // An open app must pick up an external decision without any button click.
     await page.waitForTimeout(1600);
     await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
-    await ui.getByText(grouped?'Nada para você resolver':'Nenhum lançamento de cartão a classificar.').waitFor();
+    await ui.getByText(grouped?(Number(require('../../mobile/current.json').release.slice(1))>=559?'Sem classificações ou pagamentos a confirmar':'Nada para você resolver'):'Nenhum lançamento de cartão a classificar.').waitFor();
     await checked.waitFor();
     fail=true;
     await sync.click();
     await ui.getByText('Não foi possível conferir todas as listas.').waitFor();
     assert.equal(await ui.getByText('Nenhuma receita sem classificação.').count(),0);
-    assert.notEqual(await nav('Atualizações').getAttribute('aria-label'),'Ações');
+    assert.notEqual(await nav('Atualizações').getAttribute('aria-label'),Number(require('../../mobile/current.json').release.slice(1))>=559?'Atualizações · 0 classificações e pagamentos a confirmar':'Ações');
     fail=false;
     await sync.click();
-    await ui.getByText(grouped?'Nada para você resolver':'Nenhuma receita sem classificação.').waitFor();
+    await ui.getByText(grouped?(Number(require('../../mobile/current.json').release.slice(1))>=559?'Sem classificações ou pagamentos a confirmar':'Nada para você resolver'):'Nenhuma receita sem classificação.').waitFor();
     await checked.waitFor();
     const details=ui.locator(grouped?'.v526-box[data-section=banks]':'#v312CardReview details');
     await details.locator(':scope>summary').click();

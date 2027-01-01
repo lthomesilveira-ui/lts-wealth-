@@ -45,6 +45,10 @@
  function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(paint);}}
  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
  window.addEventListener('lts:review-snapshot',schedule);
+ document.addEventListener('click',event=>{
+  if(!event.target.closest?.('[data-check-classifications],[data-v312-retry],[data-income-retry],[data-v181-review-retry]'))return;
+  const a=api();if(a){a.invalidate();void a.read({force:true}).catch(()=>{});}
+ },true);
  const style=document.createElement('style');style.textContent='.root559-decisions{padding:14px;border:1px solid #d7e0e8;border-radius:12px;margin:10px 0;background:white}.root559-decisions>strong{font-size:20px}.root559-decisions p{font-size:13px;line-height:1.45}.root559-decisions button{min-height:44px}[data-review-error559]{padding:10px;background:#fff6e8;color:#704f20;font-size:13px;line-height:1.4}[data-review-error559] button{margin-left:8px}';document.head.append(style);
  schedule();
 })();
