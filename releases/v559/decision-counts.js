@@ -10,7 +10,7 @@
   const title=j?j.counts.total+' classificações e pagamentos a confirmar':'Conferindo classificações e pagamentos';
   for(const button of document.querySelectorAll('#nav [data-v="Atualizações"],#dx1MobileNav [data-mobile-route="Atualizações"]')){
    let badge=button.querySelector('.lts-classification-badge');if(!badge){badge=document.createElement('span');badge.className='lts-classification-badge';button.append(badge);}
-   put(badge,count);button.setAttribute('aria-label','Atualizações · '+title);
+   put(badge,count);button.setAttribute('aria-label','Atualizações · '+title+(a.failure&&j?' · última conferência completa; atualização indisponível':''));
   }
   for(const n of document.querySelectorAll('[data-v526-count],.v168-dashboard .dx1-count'))put(n,count);
   if(j){
