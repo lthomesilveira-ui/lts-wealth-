@@ -1,0 +1,6 @@
+{
+  "release": "v558",
+  "base_release": "v557",
+  "scope": "Recognize the bounded opening endpoint in the existing completeness presentation contract; preserve verified opening cache, deadlines and diagnostics.",
+  "authenticated_acceptance": "Not proved; secure sign-in was interrupted. Public deployment and fictional tests are tracked separately."
+}
