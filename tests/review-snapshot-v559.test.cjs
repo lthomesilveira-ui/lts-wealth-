@@ -43,3 +43,44 @@ test('a confirmed payment advances the same complete queue',async()=>{
 test('another owner never receives the previous complete snapshot',async()=>{
  const h=harness(snapshot());await h.api.read();h.setOwner('owner-b');assert.equal(h.api.current,null);await h.api.read();assert.equal(h.calls,2);
 });
+
+function visibleCounts(current,failure=null){
+ const {JSDOM}=require('jsdom');
+ const dom=new JSDOM('<body><nav id="nav"><button data-v="Atualizações">Atualizações</button></nav><main class="v168-updates"><strong data-v526-count>2+</strong><p data-v526-partial="true">Contagem parcial · 2 decisões pendentes</p><section data-section="decisions"><div class="v526-content"></div></section></main></body>',{runScripts:'outside-only'});
+ const w=dom.window;let paint;
+ w.requestAnimationFrame=fn=>{paint=fn;return 1;};
+ w.LTSAccess552={owner:()=> 'fixture-owner'};
+ w.LTSReviewSnapshot556={current,failure};
+ w.LTSDecisionList=()=>({otherChecks:2,otherCheckRows:[{type:'maintenance_request',action:'invoice_manual_update',title:'C6 · 02/2027'},{type:'maintenance_request',action:'invoice_manual_update',title:'Aeternum · 02/2027'}]});
+ w.eval(fs.readFileSync('releases/v559/decision-counts.js','utf8'));paint();
+ return dom;
+}
+test('zero financial decisions and two future invoices have distinct visible labels',()=>{
+ const dom=visibleCounts(snapshot()),d=dom.window.document;
+ try{
+  assert.equal(d.querySelector('[data-v526-count]').textContent,'0');
+  assert.equal(d.querySelector('.lts-classification-badge').textContent,'0');
+  assert.match(d.querySelector('[data-other-checks559]').textContent,/2 faturas futuras a conferir: C6 · 02\/2027; Aeternum · 02\/2027/);
+  assert.match(d.querySelector('[data-other-checks559]').textContent,/Fora da fila financeira/);
+  assert.equal(d.querySelector('[data-v526-partial]'),null);
+  assert.doesNotMatch(d.body.textContent,/2 decisões pendentes|Contagem parcial|2\+/);
+ }finally{dom.window.close();}
+});
+test('an unknown queue has no invented zero or partial numeric badge',()=>{
+ const dom=visibleCounts(null),d=dom.window.document;
+ try{
+  assert.equal(d.querySelector('[data-v526-count]').textContent,'…');
+  assert.equal(d.querySelector('.lts-classification-badge').textContent,'…');
+  assert.match(d.querySelector('[data-v526-partial]').textContent,/Conferindo a fila financeira/);
+  assert.doesNotMatch(d.body.textContent,/2 decisões pendentes|Contagem parcial|2\+/);
+ }finally{dom.window.close();}
+});
+test('a last verified zero is visibly stale when the next check fails',()=>{
+ const dom=visibleCounts(snapshot(),{code:'57014'}),d=dom.window.document;
+ try{
+  assert.equal(d.querySelector('[data-v526-count]').textContent,'0');
+  assert.match(d.querySelector('#nav button').getAttribute('aria-label'),/última conferência completa; atualização indisponível/);
+  assert.match(d.querySelector('[role="alert"]').textContent,/última conferência completa/);
+  assert.match(d.querySelector('[data-v526-partial]').textContent,/Não foi possível conferir/);
+ }finally{dom.window.close();}
+});

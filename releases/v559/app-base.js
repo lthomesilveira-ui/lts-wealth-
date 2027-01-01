@@ -2613,9 +2613,9 @@
       const canonical=window.LTSReviewSnapshot556?.current;
       if(canonical){
         const all=window.LTSReviewSnapshot556.items(canonical);
-        return {n:canonical.counts.total,complete:true,counts:{cards:canonical.counts.card,income:canonical.counts.income,expenses:canonical.counts.expense,payments:canonical.counts.due,priorities:0},
+        return {n:canonical.counts.total,complete:!window.LTSReviewSnapshot556.failure,counts:{cards:canonical.counts.card,income:canonical.counts.income,expenses:canonical.counts.expense,payments:canonical.counts.due,priorities:0},
           expenseRows,payments:all.filter(x=>x.kind==='due').map(x=>x.r),projectionsReady:true,
-          priority:[],statements,tracking:[...actions.filter(monitored),...priority],otherChecks:priority.length};
+          priority:[],statements,tracking:[...actions.filter(monitored),...priority],otherChecks:priority.length,otherCheckRows:priority.map(x=>x.row)};
       }
       const n=Object.values(counts).reduce((x,y)=>x+y,0);
       return {n,complete,counts,expenseRows,payments,projectionsReady,priority,statements,tracking:actions.filter(monitored)};
@@ -2688,7 +2688,7 @@
       ensureUpdates();resetDecisions();
       const model=decisionList(),c=model.counts;
       const badge='<strong data-v526-count aria-live="polite">'+(model.complete?model.n:model.n?model.n+'+':'…')+'</strong>';
-      const partial=model.complete?'':'<p role="status" data-v526-partial="true">Contagem parcial'+(model.n?' · '+model.n+(model.n===1?' decisão disponível':' decisões disponíveis'):'')+'</p>';
+      const partial=model.complete?'':'<p role="status" data-v526-partial="true">A fila financeira ainda não foi conferida por completo.</p>';
       const recurring=st.updates.loading?'<p role="status">Consultando recorrências…</p>':st.updates.error?'<div class="v526-alert" role="alert">Recorrências indisponíveis. <button class="v168-btn" data-retry-recurring>Tentar novamente</button></div>':'';
       const decisions=partial+(model.complete&&!model.n?'<p class="v526-empty" role="status">Sem classificações ou pagamentos a confirmar</p>':'')+
         '<div data-list="payments"></div><div data-list="income"></div><div data-list="cards"></div><div data-list="expenses"></div>'+

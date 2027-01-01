@@ -20,18 +20,18 @@
   function badges(){
    session();
    document.querySelectorAll('.lts-classification-badge').forEach(el=>el.remove());
-   const c=counts(),text=c.n?c.n+(c.complete?'':'+'):(c.complete?'':'…');
-   const label=(c.complete?'':'Contagem parcial')+(c.n?(!c.complete?' · ':'')+c.n+(c.n===1?' decisão pendente':' decisões pendentes'):'');
+   const c=counts(),snapshot=window.LTSReviewSnapshot556?.current,text=snapshot?String(snapshot.counts.total):'…';
+   const label=snapshot?snapshot.counts.total+' classificações e pagamentos a confirmar'+(window.LTSReviewSnapshot556.failure?' · última conferência completa; atualização indisponível':''):'Conferindo classificações e pagamentos';
    document.querySelectorAll('[data-v="Atualizações"],[data-mobile-route="Atualizações"]').forEach(button=>{
     button.classList.add('lts-actions-nav');
     if(text){const badge=document.createElement('span');badge.className='lts-classification-badge';badge.textContent=text;button.appendChild(badge);}
-    button.setAttribute('aria-label','Ações'+(label?' · '+label:''));
+    button.setAttribute('aria-label','Atualizações · '+label);
    });
    document.getElementById('ltsClassificationNotice')?.remove();
    if(V==='Dashboard'&&(c.n||state.error)){
     const head=document.querySelector('.v168-dashboard .v168-head');if(!head)return;
     const notice=document.createElement('button');notice.id='ltsClassificationNotice';notice.className='v168-btn lts-classification-notice';
-    notice.textContent=label+' · Ver em Ações';
+    notice.textContent=label+' · Ver em Atualizações';
     notice.onclick=go;head.insertAdjacentElement('afterend',notice);
    }
   }

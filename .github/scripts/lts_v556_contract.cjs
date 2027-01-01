@@ -14,7 +14,7 @@ for(const [name,digest]of Object.entries(m.files)){
  if(name.endsWith('.html'))for(const [i,x]of [...fs.readFileSync(base+name,'utf8').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].entries())new vm.Script(x[1],{filename:name+'-'+i});
 }
 const old=JSON.parse(fs.readFileSync('releases/v558/manifest.json'));
-const allowed=new Set(['root.html','index.html','app.html','provenance.json','lts-v269-client-contract.js','access.js','app-base.js','review-snapshot.js']);
+const allowed=new Set(['root.html','index.html','app.html','provenance.json','lts-v269-client-contract.js','access.js','app-base.js','review-snapshot.js','lts-v296-classifications.js','presentation-guard.js','app-sections.js']);
 for(const [name,digest]of Object.entries(old.files))if(!allowed.has(name))assert.equal(m.files[name],digest,'financial reader preserved '+name);
 assert.equal(hash('index.html'),hash(base+'root.html'));
 for(const entry of ['root.html','index.html'])assert(fs.readFileSync(base+entry,'utf8').includes(fs.readFileSync(base+'access.js','utf8').trim()),'entry embeds the shared access transport '+entry);

@@ -7,10 +7,10 @@
  function paint(){
   scheduled=false;const a=api();if(!a||!window.LTSAccess552?.owner())return;
   const j=a.current,count=j?String(j.counts.total):'…';
-  const title=j?j.counts.total+' classificações e pagamentos a confirmar':'Conferindo classificações e pagamentos';
+  const title=j?j.counts.total+' classificações e pagamentos a confirmar'+(a.failure?' · última conferência completa; atualização indisponível':''):'Conferindo classificações e pagamentos';
   for(const button of document.querySelectorAll('#nav [data-v="Atualizações"],#dx1MobileNav [data-mobile-route="Atualizações"]')){
    let badge=button.querySelector('.lts-classification-badge');if(!badge){badge=document.createElement('span');badge.className='lts-classification-badge';button.append(badge);}
-   put(badge,count);button.setAttribute('aria-label','Atualizações · '+title+(a.failure&&j?' · última conferência completa; atualização indisponível':''));
+   put(badge,count);button.setAttribute('aria-label','Atualizações · '+title);
   }
   for(const n of document.querySelectorAll('[data-v526-count],.v168-dashboard .dx1-count'))put(n,count);
   if(j){
@@ -18,6 +18,8 @@
    const notice=document.getElementById('ltsClassificationNotice');
    if(notice)put(notice,title+' · Ver em Atualizações');
   }
+  if(!j){const notice=document.getElementById('ltsClassificationNotice');if(notice)put(notice,'Conferindo a fila financeira · Ver em Atualizações');}
+  for(const n of document.querySelectorAll('[data-v526-partial]'))put(n,a.failure?'Não foi possível conferir a fila financeira agora. Tente novamente.':'Conferindo a fila financeira…');
   const root=document.querySelector('#app .u130-head');
   if(root){
    const counter=root.querySelector('.u130-counter');
@@ -29,11 +31,11 @@
    put(box.querySelector('strong'),j?j.counts.total+' decisões financeiras':'Conferindo decisões financeiras…');
    put(box.querySelector('p'),j?j.counts.card+' compras + '+j.counts.income+' receitas + '+j.counts.expense+' outros lançamentos + '+j.counts.due+' pagamentos. As verificações de documentos e cobertura abaixo são um universo separado.':'A fila está sendo conferida. Verificações de documentos e cobertura ficam separadas.');
   }
-  const host=document.querySelector('.v168-updates')||root?.parentElement;
+  const host=document.querySelector('.v168-updates')||root?.parentElement||document.querySelector('.v168-dashboard');
   if(document.querySelector('.v168-updates')&&typeof window.LTSDecisionList==='function'){
-   const other=Number(window.LTSDecisionList()?.otherChecks||0),section=document.querySelector('[data-section="decisions"] .v526-content');
+   const model=window.LTSDecisionList(),other=Number(model?.otherChecks||0),future=(model?.otherCheckRows||[]).filter(x=>x.type==='maintenance_request'&&x.action==='invoice_manual_update'),section=document.querySelector('[data-section="decisions"] .v526-content');
    let note=document.querySelector('[data-other-checks559]');
-   if(other&&section){if(!note){note=document.createElement('p');note.dataset.otherChecks559='';section.prepend(note);}put(note,other+' verificações de documentos ou cobertura estão em Verificações e acompanhamento, fora da fila de classificações e pagamentos.');}
+   if(other&&section){if(!note){note=document.createElement('p');note.dataset.otherChecks559='';section.prepend(note);}put(note,future.length===other?other+' faturas futuras a conferir: '+future.map(x=>x.title).join('; ')+'. Fora da fila financeira.':other+' verificações de documentos ou cobertura estão em Verificações e acompanhamento, fora da fila de classificações e pagamentos.');}
    else note?.remove();
   }
   let error=document.querySelector('[data-review-error559]');

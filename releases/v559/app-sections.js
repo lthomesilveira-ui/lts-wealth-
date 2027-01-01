@@ -1479,18 +1479,18 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
   function badges(){
    session();
    document.querySelectorAll('.lts-classification-badge').forEach(el=>el.remove());
-   const c=counts(),text=c.n?c.n+(c.complete?'':'+'):(c.complete?'':'…');
-   const label=(c.complete?'':'Contagem parcial')+(c.n?(!c.complete?' · ':'')+c.n+(c.n===1?' decisão pendente':' decisões pendentes'):'');
+   const c=counts(),snapshot=window.LTSReviewSnapshot556?.current,text=snapshot?String(snapshot.counts.total):'…';
+   const label=snapshot?snapshot.counts.total+' classificações e pagamentos a confirmar'+(window.LTSReviewSnapshot556.failure?' · última conferência completa; atualização indisponível':''):'Conferindo classificações e pagamentos';
    document.querySelectorAll('[data-v="Atualizações"],[data-mobile-route="Atualizações"]').forEach(button=>{
     button.classList.add('lts-actions-nav');
     if(text){const badge=document.createElement('span');badge.className='lts-classification-badge';badge.textContent=text;button.appendChild(badge);}
-    button.setAttribute('aria-label','Ações'+(label?' · '+label:''));
+    button.setAttribute('aria-label','Atualizações · '+label);
    });
    document.getElementById('ltsClassificationNotice')?.remove();
    if(V==='Dashboard'&&(c.n||state.error)){
     const head=document.querySelector('.v168-dashboard .v168-head');if(!head)return;
     const notice=document.createElement('button');notice.id='ltsClassificationNotice';notice.className='v168-btn lts-classification-notice';
-    notice.textContent=label+' · Ver em Ações';
+    notice.textContent=label+' · Ver em Atualizações';
     notice.onclick=go;head.insertAdjacentElement('afterend',notice);
    }
   }
@@ -5300,8 +5300,8 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
    if(typeof window.LTSDecisionList!=='function')return;
    const model=window.LTSDecisionList();if(!model)return;
    const snapshot=window.LTSReviewSnapshot556?.current;
-   if(snapshot){model.n=snapshot.counts.total;model.complete=true;model.counts={cards:snapshot.counts.card,income:snapshot.counts.income,expenses:snapshot.counts.expense,payments:snapshot.counts.due};}
-   const text=model.complete?String(model.n):'…';
+   if(snapshot){model.n=snapshot.counts.total;model.complete=!window.LTSReviewSnapshot556.failure;model.counts={cards:snapshot.counts.card,income:snapshot.counts.income,expenses:snapshot.counts.expense,payments:snapshot.counts.due};}
+   const text=snapshot?String(snapshot.counts.total):'…';
    for(const badge of document.querySelectorAll('.lts-classification-badge,[data-v526-count]'))set(badge,text);
    for(const badge of document.querySelectorAll('.v168-dashboard .dx1-count'))set(badge,text);
    for(const button of document.querySelectorAll('.v168-dashboard [data-v168-go="Atualizações"]'))set(button,'Ver pendências ('+text+')');
@@ -5312,8 +5312,9 @@ function documentaryPaymentNote(cycle, esc, formatDate, mode = 'note', sourcePre
    let body=details.querySelector('p');if(!body){body=el('p');details.append(body);}
    const labels={cards:'compras de cartão',income:'receitas',expenses:'outros lançamentos',payments:'pagamentos a confirmar',priorities:'outras decisões'};
    const composition=Object.entries(labels).filter(([k])=>Number(model.counts?.[k]||0)>0).map(([k,label])=>Number(model.counts?.[k]||0)+' '+label).join(' + ')||'0 decisões';
-   set(body,(model.complete?'':'Contagem parcial: ')+composition+' = '+model.n+' pendências.'+
-    (model.tracking?.length?' '+model.tracking.length+' itens em acompanhamento ficam fora desse total.':''));
+   set(body,snapshot?(window.LTSReviewSnapshot556.failure?'Última conferência completa: ':'')+composition+' = '+snapshot.counts.total+' classificações e pagamentos a confirmar.'+
+    (model.tracking?.length?' '+model.tracking.length+' verificações em acompanhamento ficam fora da fila financeira.':''):
+    'A fila financeira ainda não foi conferida. Verificações de faturas e documentos ficam separadas.');
    for(const n of root.querySelectorAll('[data-v312-count],.v181-review>.v168-cardhead>strong,.lts-income-queue>.v168-cardhead>strong')){n.hidden=true;n.classList.add('presentation-count-subtotal');}
   }
 

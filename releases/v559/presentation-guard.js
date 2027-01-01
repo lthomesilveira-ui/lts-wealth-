@@ -101,8 +101,8 @@
    if(typeof window.LTSDecisionList!=='function')return;
    const model=window.LTSDecisionList();if(!model)return;
    const snapshot=window.LTSReviewSnapshot556?.current;
-   if(snapshot){model.n=snapshot.counts.total;model.complete=true;model.counts={cards:snapshot.counts.card,income:snapshot.counts.income,expenses:snapshot.counts.expense,payments:snapshot.counts.due};}
-   const text=model.complete?String(model.n):'…';
+   if(snapshot){model.n=snapshot.counts.total;model.complete=!window.LTSReviewSnapshot556.failure;model.counts={cards:snapshot.counts.card,income:snapshot.counts.income,expenses:snapshot.counts.expense,payments:snapshot.counts.due};}
+   const text=snapshot?String(snapshot.counts.total):'…';
    for(const badge of document.querySelectorAll('.lts-classification-badge,[data-v526-count]'))set(badge,text);
    for(const badge of document.querySelectorAll('.v168-dashboard .dx1-count'))set(badge,text);
    for(const button of document.querySelectorAll('.v168-dashboard [data-v168-go="Atualizações"]'))set(button,'Ver pendências ('+text+')');
@@ -113,8 +113,9 @@
    let body=details.querySelector('p');if(!body){body=el('p');details.append(body);}
    const labels={cards:'compras de cartão',income:'receitas',expenses:'outros lançamentos',payments:'pagamentos a confirmar',priorities:'outras decisões'};
    const composition=Object.entries(labels).filter(([k])=>Number(model.counts?.[k]||0)>0).map(([k,label])=>Number(model.counts?.[k]||0)+' '+label).join(' + ')||'0 decisões';
-   set(body,(model.complete?'':'Contagem parcial: ')+composition+' = '+model.n+' pendências.'+
-    (model.tracking?.length?' '+model.tracking.length+' itens em acompanhamento ficam fora desse total.':''));
+   set(body,snapshot?(window.LTSReviewSnapshot556.failure?'Última conferência completa: ':'')+composition+' = '+snapshot.counts.total+' classificações e pagamentos a confirmar.'+
+    (model.tracking?.length?' '+model.tracking.length+' verificações em acompanhamento ficam fora da fila financeira.':''):
+    'A fila financeira ainda não foi conferida. Verificações de faturas e documentos ficam separadas.');
    for(const n of root.querySelectorAll('[data-v312-count],.v181-review>.v168-cardhead>strong,.lts-income-queue>.v168-cardhead>strong')){n.hidden=true;n.classList.add('presentation-count-subtotal');}
   }
 
