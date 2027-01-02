@@ -1,0 +1,6 @@
+{
+  "release": "v560",
+  "base_release": "v559",
+  "scope": "Bank closure reconciliation, dated forecasts, expense coverage and complete monthly drilldown.",
+  "authenticated_acceptance": "Tracked separately after publication."
+}

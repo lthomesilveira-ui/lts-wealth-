@@ -1,3 +1,5 @@
+V560 adds a per-bank reconciliation of unposted commitments against observed cash in both Flow views. The primary expense summary, rolling windows and detail use the canonical expense rows. Mobile and root reference the same release. Deployment, private data verification and signed-in acceptance are tracked separately.
+
 V559 candidate aligns the root Flow request with the existing canonical mobile reader, repairs the inspected review-cache contract, shares one complete financial-decision snapshot across counts and lists, and distinguishes maintenance checks from classifications and payment decisions. Last verified queues survive failed refreshes; original-source writers and independent receipts remain in use. Publication and authenticated acceptance require separate dated evidence. No financial source records are changed.
 
 V557 preserves structured network/deadline recovery after Portuguese error presentation and embeds the shared bounded transport in the mobile entry. V556 public bytes were observed; its wider projection recovery gate found a regression. Authenticated production acceptance remains unproved. No financial sources changed.

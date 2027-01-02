@@ -1,10 +1,10 @@
-name: V559 stability and complete classification receipts
+name: V560 stability and complete classification receipts
 on:
   workflow_call:
   push:
     branches: [work/v556-stability-chat, work/v557-network-recovery, work/v559-complete-counts]
   pull_request:
-    paths: ['releases/v559/**','releases/v557/**','releases/v556/**','.github/scripts/lts_v556*','supabase/migrations/*v556.sql','.github/workflows/stability-v556.yml']
+    paths: ['releases/v560/**','releases/v559/**','releases/v557/**','releases/v556/**','.github/scripts/lts_v556*','supabase/migrations/*v556.sql','.github/workflows/stability-v556.yml']
 permissions:
   contents: read
 concurrency:
@@ -16,9 +16,9 @@ jobs:
     timeout-minutes: 15
     container: mcr.microsoft.com/playwright:v1.58.2-noble
     env:
-      LTS_CHAT_RELEASE: v559
-      LTS_ACCESS_RELEASE: v559
-      LTS_MOBILE_RELEASE: v559
+      LTS_CHAT_RELEASE: v560
+      LTS_ACCESS_RELEASE: v560
+      LTS_MOBILE_RELEASE: v560
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       LTS_CHAT_STEP_EVIDENCE: '1'
@@ -38,6 +38,7 @@ jobs:
       - name: Click root and mobile in Chromium and WebKit, mobile and desktop
         run: |
           python3 -m http.server 8788 --bind 127.0.0.1 >/tmp/v556-http.log 2>&1 &
+          node .github/scripts/lts_v560_reconciliation.cjs
           node .github/scripts/lts_v556_suggestion_browser.cjs
           node .github/scripts/lts_v556_chat_browser.cjs
           node .github/scripts/lts_partial_home.cjs
@@ -46,5 +47,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v559-rendered-fictional-evidence
-          path: qa/v559/
+          name: v560-rendered-fictional-evidence
+          path: qa/v560/

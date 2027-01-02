@@ -2,7 +2,7 @@
 // All finance endpoints are intercepted in isolated fictional browser contexts.
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {chromium,webkit}=require('playwright'),{setup}=require('./lts_v382_browser.cjs');
-const out=process.env.LTS_CHAT_EVIDENCE_DIR||'qa/v559';fs.mkdirSync(out,{recursive:true});
+const out=process.env.LTS_CHAT_EVIDENCE_DIR||'qa/v560';fs.mkdirSync(out,{recursive:true});
 const sample=process.env.LTS_CHAT_SAMPLE_FILE?JSON.parse(fs.readFileSync(process.env.LTS_CHAT_SAMPLE_FILE)):null;
 const categories=['Presentes','Brinquedos e presentes','Saúde','Restaurantes','Vestuário','Educação'];
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -82,7 +82,7 @@ async function run(browser,engine,width,entry){
     if(entry==='root')f=h.page;
     else{
       await h.page.waitForFunction(()=>document.getElementById('wealth')?.contentDocument?.getElementById('shell')?.contentDocument?.body?.dataset.ltsBootState==='ready');
-      f=h.page.frames().find(x=>x.url().includes('/releases/v559/index.html'));
+      f=h.page.frames().find(x=>x.url().includes('/releases/v560/index.html'));
     }
     assert(f);await ready();await f.locator('#wealthChatOpen').click();await question().waitFor();
     await count().filter({hasText:'11 pendências'}).waitFor();
