@@ -9,7 +9,7 @@ async function run(browser,width,mobile){
  const {p_from:from,p_to:to}=r.request().postDataJSON(),days=[];
  for(let t=Date.parse(from);t<=Date.parse(to);t+=86400000){
  const d=new Date(t).toISOString().slice(0,10),fin=d<today?975:950;
- days.push({date:d,historical:d<today,is_today:d===today,'Itaú':{balance:fin,net:-25},Consolidado:{bank_balance:fin,net:-25},fix86_columns:{saldo_final:fin,saldo_anterior:fin+25,entradas:0,saidas:25,liq_d0_1:fin,saldo_apos_d0_1:fin,saldo_apos_rsu:fin,saldo_apos_fgts:fin}})}
+ days.push({date:d,historical:d<today,is_today:d===today,'Itaú':{balance:fin,net:-25},Consolidado:{bank_balance:fin,net:-25},fix86_columns:{saldo_final:fin,saldo_anterior:fin+25,entradas:0,saidas:25,investment_projection_cents:6234,savings_projection_brl:0,liq_d0_1_recurso:62.34,liq_d0_1:fin+62.34,saldo_apos_d0_1:fin+62.34,saldo_apos_rsu:fin+62.34,saldo_apos_fgts:fin+62.34}})}
  const evt={account:'Itaú',source:'current_event',source_ref:'test',event_date:today,signed_amount:-25,unposted_current_projection:true,category:'Educação',description:'Teste atual',bank_confirmed:false};
  const rc={reconciled:true,observed:1000,projected:950,pending_net:-50,unexplained:0,as_of:today,accounts:[{name:'Itaú',observed:1000,closing:950,items:[{date:'2027-01-01',description:'Teste anterior',amount:-25,carried:true},{date:today,amount:-25,description:'Teste atual'}]}]};
  return r.fulfill({json:{ok:true,source_complete:true,flow:{from,to,cash_reconciliation:rc,historical:{days:days.filter(x=>x.historical),events:[]},current_future:{days:days.filter(x=>!x.historical),events:[evt]}}}});
@@ -28,7 +28,8 @@ async function run(browser,width,mobile){
  let msg=await f.locator('.fx89-details [data-cash-bridge]').first().innerText();assert(msg.includes('Teste anterior')&&msg.includes('950,00'));
  if(!mobile){
  const opt=f.locator('[data-root551-options]');assert.equal(await opt.getAttribute('open'),null);await opt.locator('summary').first().click();await opt.locator('[data-cash-bridge]').waitFor();
- await page.keyboard.press('Escape');await f.locator('[data-v="Planejamento"]').click();await f.locator('[data-root551-plan] [data-cash-bridge]').waitFor();
+ assert((await opt.locator('[data-root551-flow-cash]').innerText()).includes('1.062,34'));await page.keyboard.press('Escape');await f.locator('[data-v="Planejamento"]').click();await f.locator('[data-root551-plan] [data-cash-bridge]').waitFor();
+ assert((await f.locator('[data-root551-plan]').innerText()).includes('1.062,34'));
  await f.locator('[data-v="Despesas"]').click();await f.locator('.ex135-window').first().waitFor();
  await f.locator('.ex135-monthrow').first().click();await f.locator('.ex135-item').last().waitFor();assert.equal(await f.locator('.ex135-item').count(),190);
  await f.locator('.ex135-detailcats button').last().click();await f.locator('.ex135-detailcats button.active').getByText(/Aula/).or(f.locator('.ex135-detailcats button.active').filter({hasText:'Aula'})).first().waitFor();
